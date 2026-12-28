@@ -1,4 +1,4 @@
-import { budgetStatus, groupByDay, mascotMood, niceMax, skyTime } from './summary';
+import { budgetStatus, groupByDay, niceMax } from './summary';
 
 test('budget warns from 80% and is over only past the limit', () => {
   expect([0, 79, 80, 100, 101].map((spent) => budgetStatus(spent, 100))).toEqual([
@@ -27,24 +27,4 @@ test('chart axis ends on a clean number that fits', () => {
   expect([0, 40_000, 5_000_000, 5_000_001, 7_200_000, 95].map(niceMax)).toEqual([
     1, 40_000, 5_000_000, 6_000_000, 8_000_000, 100,
   ]);
-});
-
-test('the sky follows the clock', () => {
-  expect([0, 4, 5, 15, 16, 18, 19, 23].map(skyTime)).toEqual([
-    'night',
-    'night',
-    'day',
-    'day',
-    'evening',
-    'evening',
-    'night',
-    'night',
-  ]);
-});
-
-test('the mascot worries about budgets first, then gets sleepy at night', () => {
-  const spent = (total: number, budget: number | null) => [{ total, budget }];
-  expect(mascotMood(spent(90, 100), 'night')).toBe('worried');
-  expect(mascotMood(spent(10, 100), 'night')).toBe('sleepy');
-  expect(mascotMood(spent(90, null), 'day')).toBe('happy');
 });

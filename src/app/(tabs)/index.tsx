@@ -2,17 +2,16 @@ import { Link } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { BalanceScene } from '@/components/balance-scene';
+import { BalanceCard } from '@/components/balance-card';
 import { CategorySpending } from '@/components/category-spending';
-import { Mascot } from '@/components/mascot';
+import { Logo } from '@/components/logo';
 import { MonthSwitcher } from '@/components/month-switcher';
 import { Panel } from '@/components/panel';
 import { Text } from '@/components/text';
 import { TransactionRow } from '@/components/transaction-row';
-import { getBalance, getMonthTotals, listTransactions } from '@/db/queries';
+import { getBalance, getBalanceHistory, getMonthTotals, listTransactions } from '@/db/queries';
 import { useRefresh } from '@/hooks/use-refresh';
-import { currentMonth, formatDay, formatRupiah } from '@/lib/format';
-import { mascotMood, skyTime } from '@/lib/summary';
+import { currentMonth, formatDay, formatRupiah, today } from '@/lib/format';
 
 /** How many transactions the home screen shows. The rest is in the Histori tab. */
 const RECENT_COUNT = 5;
@@ -20,9 +19,9 @@ const RECENT_COUNT = 5;
 /** Everything this screen shows for one month. */
 const load = (month: string) => ({
   balance: getBalance(),
+  history: getBalanceHistory(today()),
   totals: getMonthTotals(month),
   recent: listTransactions(month).slice(0, RECENT_COUNT),
-  sky: skyTime(new Date().getHours()),
 });
 
 /** Tab "Beranda": the balance, this month's summary, budgets, and the latest transactions. */
@@ -39,14 +38,14 @@ export default function HomeScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
-      <BalanceScene balance={data.balance} sky={data.sky} mood={mascotMood(spending, data.sky)} />
+      <BalanceCard balance={data.balance} history={data.history} />
 
       {/* Month summary */}
       <Panel className="gap-3">
         <MonthSwitcher month={month} onChange={setMonth} />
         <View className="flex-row gap-3">
-          <Stat label="↓ Pemasukan" value={income} box="bg-leaf-soft" text="text-leaf" />
-          <Stat label="↑ Pengeluaran" value={expense} box="bg-clay-soft" text="text-clay" />
+          <Stat label="↓ Pemasukan" value={income} box="bg-gain-soft" text="text-gain" />
+          <Stat label="↑ Pengeluaran" value={expense} box="bg-loss-soft" text="text-loss" />
         </View>
         <View className="flex-row justify-between gap-3 px-1">
           <Text className="text-muted">Selisih</Text>
@@ -58,7 +57,7 @@ export default function HomeScreen() {
       <Panel className="gap-4">
         <View className="flex-row items-center justify-between gap-3">
           <Text className="flex-1 font-heavy text-ink">Pengeluaran per kategori</Text>
-          <Link href="/budget" className="py-2 font-strong text-leaf">
+          <Link href="/budget" className="py-2 font-strong text-gain">
             Atur anggaran
           </Link>
         </View>
@@ -72,13 +71,13 @@ export default function HomeScreen() {
       <Panel>
         <View className="flex-row items-center justify-between gap-3">
           <Text className="flex-1 font-heavy text-ink">Transaksi terakhir</Text>
-          <Link href={{ pathname: '/history', params: { month } }} className="py-2 font-strong text-leaf">
+          <Link href={{ pathname: '/history', params: { month } }} className="py-2 font-strong text-gain">
             Lihat semua
           </Link>
         </View>
         {data.recent.length === 0 && (
           <View className="items-center gap-3 py-4">
-            <Mascot size={104} />
+            <Logo size={64} />
             <Text className="text-center text-muted">Belum ada transaksi di bulan ini.</Text>
           </View>
         )}

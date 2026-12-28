@@ -39,7 +39,7 @@ export default function BudgetScreen() {
         <Text className="text-base text-muted">
           Batas pengeluaran tiap bulan, berlaku untuk semua bulan. Kosongkan kalau tidak perlu batas.
         </Text>
-        <View className="rounded-3xl border-2 border-b-[6px] border-line bg-paper px-4 py-1">
+        <View className="rounded-2xl border border-line bg-card px-4 py-1">
           {items.map((item, index) => (
             <View
               key={item.id}

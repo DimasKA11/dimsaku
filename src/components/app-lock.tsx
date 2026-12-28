@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Keyboard, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Mascot } from '@/components/mascot';
+import { Logo } from '@/components/logo';
 import { Text } from '@/components/text';
 import { isLockOn, shouldRelock, unlock } from '@/lib/app-lock';
 
@@ -58,8 +58,8 @@ export function AppLock({ children }: { children: React.ReactNode }) {
       {locked && (
         <View
           accessibilityViewIsModal
-          className="absolute inset-0 items-center justify-center gap-6 bg-cream p-8">
-          <Mascot size={150} />
+          className="absolute inset-0 items-center justify-center gap-6 bg-screen p-8">
+          <Logo size={112} />
           <Text className="text-2xl font-heavy text-ink">Dompehku terkunci</Text>
           <Button title="Buka kunci" onPress={ask} />
         </View>

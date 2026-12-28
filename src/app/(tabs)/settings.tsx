@@ -122,7 +122,7 @@ export default function SettingsScreen() {
             accessibilityRole="button"
             accessibilityLabel={`Jam pengingat, ${reminder}`}
             onPress={() => setPickingTime(true)}
-            className="flex-row justify-between rounded-2xl border-2 border-line p-4 active:bg-cream">
+            className="flex-row justify-between rounded-xl border border-line p-4 active:bg-screen">
             <Text className="text-base text-ink">Jam</Text>
             <Text className="text-base font-heavy text-ink">{reminder}</Text>
           </Pressable>
@@ -165,7 +165,7 @@ function LinkRow({ href, emoji, title }: { href: Href; emoji: string; title: str
         <Text className="text-lg font-heavy text-ink">
           {emoji} {title}
         </Text>
-        <Text className="text-lg font-heavy text-leaf">›</Text>
+        <Text className="text-lg font-heavy text-gain">›</Text>
       </Pressable>
     </Link>
   );

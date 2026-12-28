@@ -22,8 +22,8 @@ export function MonthChart({ months, selected, onSelect }: Props) {
   return (
     <View className="gap-4">
       <View className="flex-row gap-4">
-        <Legend color="bg-leaf" label="Pemasukan" />
-        <Legend color="bg-clay-mark" label="Pengeluaran" />
+        <Legend color="bg-gain-mark" label="Pemasukan" />
+        <Legend color="bg-loss-mark" label="Pengeluaran" />
       </View>
       <View className="flex-row gap-2">
         <View className="items-end justify-between" style={{ height: HEIGHT + 16, marginTop: -8 }}>
@@ -37,7 +37,7 @@ export function MonthChart({ months, selected, onSelect }: Props) {
           <View className="absolute inset-x-0 top-0 justify-between" style={{ height: HEIGHT }}>
             <View className="h-px bg-line" />
             <View className="h-px bg-line" />
-            <View className="h-px bg-sand" />
+            <View className="h-px bg-idle" />
           </View>
           <View className="flex-row">
             {months.map(({ month, income, expense }) => (
@@ -51,8 +51,8 @@ export function MonthChart({ months, selected, onSelect }: Props) {
                 <View
                   className={`w-full flex-row items-end justify-center rounded-t-lg ${month === selected ? 'bg-line/40' : ''}`}
                   style={{ height: HEIGHT, gap: 2 }}>
-                  <GrowingBar axis="height" to={height(income)} className="w-3.5 rounded-t bg-leaf" />
-                  <GrowingBar axis="height" to={height(expense)} className="w-3.5 rounded-t bg-clay-mark" />
+                  <GrowingBar axis="height" to={height(income)} className="w-3.5 rounded-t bg-gain-mark" />
+                  <GrowingBar axis="height" to={height(expense)} className="w-3.5 rounded-t bg-loss-mark" />
                 </View>
                 <Text className={`py-1 text-xs ${month === selected ? 'font-heavy text-ink' : 'text-muted'}`}>
                   {formatMonthShort(month)}

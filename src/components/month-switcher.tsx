@@ -26,8 +26,8 @@ function MonthButton({ label, icon, onPress }: { label: string; icon: string; on
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="h-12 w-12 items-center justify-center rounded-2xl border-2 border-b-[6px] border-line bg-paper active:mt-1 active:h-11 active:border-b-2">
-      <Text className="font-heavy text-2xl leading-7 text-leaf">{icon}</Text>
+      className="h-12 w-12 items-center justify-center rounded-xl border border-line bg-screen active:opacity-60">
+      <Text className="font-heavy text-2xl leading-7 text-gain">{icon}</Text>
     </Pressable>
   );
 }

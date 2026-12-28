@@ -11,7 +11,7 @@ Aplikasi pencatat keuangan pribadi. Fokus saat ini: Android. Semua data disimpan
 - Transaksi berulang yang tercatat otomatis tiap bulan
 - Histori per bulan dan pencarian di semua bulan
 - Kategori bawaan dan buatan sendiri, bisa diganti nama dan dihapus
-- Saldo, ringkasan bulanan, dan grafik 6 bulan
+- Saldo dengan grafik 30 hari terakhir, ringkasan bulanan, dan grafik 6 bulan
 - Anggaran bulanan per kategori dengan peringatan
 - Pengingat harian lewat notifikasi
 - Kunci aplikasi dengan sidik jari, wajah, atau PIN HP
@@ -49,7 +49,7 @@ Kalau `npm run typecheck` menolak alamat layar yang baru dibuat, jalankan `npx e
 | Navigasi | Expo Router |
 | Database | SQLite (`expo-sqlite`) dan Drizzle ORM |
 | Form dan validasi | React Hook Form dan Zod |
-| Tampilan | NativeWind (Tailwind), font Nunito, gambar SVG (`react-native-svg`), animasi (`react-native-reanimated`) |
+| Tampilan | NativeWind (Tailwind), font Space Grotesk, gambar SVG (`react-native-svg`), animasi (`react-native-reanimated`) |
 | Notifikasi | `expo-notifications`, hanya notifikasi lokal |
 | Kunci aplikasi | `expo-local-authentication` |
 | Test | Jest |
@@ -139,7 +139,7 @@ File JSON berisi `app`, `version`, `categories`, `transactions`, dan `recurring`
 
 ## Belum ada
 
-Mengubah transaksi berulang, beberapa dompet, mode gelap, dan sinkronisasi.
+Mengubah transaksi berulang, beberapa dompet, mode terang, dan sinkronisasi.
 
 ## Pembuat
 

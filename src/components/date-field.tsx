@@ -14,7 +14,7 @@ export function DateField({ value, onChange }: { value: string; onChange: (value
         accessibilityRole="button"
         accessibilityLabel={`Tanggal, ${formatDate(value)}`}
         onPress={() => setOpen(!open)}
-        className="rounded-2xl border-2 border-line bg-white p-4">
+        className="rounded-xl border border-line bg-screen p-4">
         <Text className="text-base text-ink">{formatDate(value)}</Text>
       </Pressable>
       {open && (

@@ -13,7 +13,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{ ...headerOptions, sceneStyle: { backgroundColor: colors.cream } }}>
+      screenOptions={{ ...headerOptions, sceneStyle: { backgroundColor: colors.screen } }}>
       <Tabs.Screen
         name="index"
         options={{

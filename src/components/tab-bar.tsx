@@ -27,7 +27,7 @@ export function TabBar({ state, descriptors, navigateToTab, insets }: BottomTabB
   return (
     <View
       accessibilityRole="tablist"
-      className="flex-row items-center border-t-2 border-line bg-paper px-2 pt-2"
+      className="flex-row items-center border-t border-line bg-card px-2 pt-2"
       style={{ paddingBottom: insets.bottom + 8 }}>
       {state.routes.map((route, index) => {
         const { title, tabBarIcon } = descriptors[route.key].options;
@@ -56,7 +56,7 @@ type TabButtonProps = {
 
 function TabButton({ title, icon, active, onPress }: TabButtonProps) {
   const reducedMotion = useReducedMotion();
-  const color = active ? colors.leaf.DEFAULT : colors.muted;
+  const color = active ? colors.gain.DEFAULT : colors.muted;
   return (
     <Pressable
       accessibilityRole="tab"
@@ -68,7 +68,7 @@ function TabButton({ title, icon, active, onPress }: TabButtonProps) {
         style={active && !reducedMotion ? { animationName: bounce, animationDuration: '300ms' } : undefined}>
         {icon?.({ focused: active, color, size: 26 })}
       </Animated.View>
-      <Text numberOfLines={1} className={`text-xs ${active ? 'font-heavy text-leaf' : 'text-muted'}`}>
+      <Text numberOfLines={1} className={`text-xs ${active ? 'font-heavy text-gain' : 'text-muted'}`}>
         {title}
       </Text>
     </Pressable>
@@ -82,8 +82,8 @@ function AddButton() {
       accessibilityRole="button"
       accessibilityLabel="Catat transaksi"
       onPress={() => router.navigate('/transaction')}
-      className="mx-1 h-14 w-14 items-center justify-center rounded-2xl border-2 border-b-[6px] border-leaf-dark bg-leaf active:mt-1 active:h-[52px] active:border-b-2">
-      <Text className="text-3xl leading-9 font-heavy text-white">+</Text>
+      className="mx-1 h-14 w-14 items-center justify-center rounded-full bg-gain active:opacity-70">
+      <Text className="text-3xl leading-9 font-heavy text-screen">+</Text>
     </Pressable>
   );
 }

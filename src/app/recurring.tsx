@@ -49,7 +49,7 @@ export default function RecurringScreen() {
             </View>
           </View>
           <View className="flex-row items-center justify-between gap-3 border-t border-line pt-1">
-            <Text className={`font-heavy ${item.type === 'income' ? 'text-leaf' : 'text-clay'}`}>
+            <Text className={`font-heavy ${item.type === 'income' ? 'text-gain' : 'text-loss'}`}>
               {item.type === 'income' ? '+' : '-'}
               {formatRupiah(item.amount)}
             </Text>
@@ -58,7 +58,7 @@ export default function RecurringScreen() {
               accessibilityLabel={`Hentikan ${item.note || item.category}`}
               onPress={() => confirmStop(item)}
               className="px-2 py-3 active:opacity-60">
-              <Text className="font-strong text-clay">Hentikan</Text>
+              <Text className="font-strong text-loss">Hentikan</Text>
             </Pressable>
           </View>
         </Panel>

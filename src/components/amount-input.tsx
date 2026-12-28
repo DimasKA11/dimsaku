@@ -3,7 +3,7 @@ import { TextInput } from 'react-native';
 import colors from '@/lib/colors';
 
 /** The look of every text field. */
-export const inputClass = 'rounded-2xl border-2 border-line bg-white p-4 font-strong text-base text-ink';
+export const inputClass = 'rounded-xl border border-line bg-screen p-4 font-strong text-base text-ink';
 
 type Props = {
   label: string;

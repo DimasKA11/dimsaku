@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { ScrollView, View } from 'react-native';
 
-import { Mascot } from '@/components/mascot';
+import { Logo } from '@/components/logo';
 import { Panel } from '@/components/panel';
 import { Text } from '@/components/text';
 
@@ -21,7 +21,7 @@ export default function AboutScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
       <Panel className="items-center gap-1 py-6">
-        <Mascot size={130} />
+        <Logo size={96} />
         <Text className="pt-2 text-3xl font-heavy text-ink">Dompehku</Text>
         <Text className="text-muted">Versi {Constants.expoConfig?.version}</Text>
       </Panel>

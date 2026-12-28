@@ -44,3 +44,6 @@ example
 
 # Claude Code settings on this computer
 .claude/
+
+# Android Studio settings on this computer
+.idea/

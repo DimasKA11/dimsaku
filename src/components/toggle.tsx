@@ -11,7 +11,7 @@ export function Toggle({ label, value, onChange }: Props) {
       accessibilityLabel={label}
       value={value}
       onValueChange={onChange}
-      trackColor={{ true: colors.leaf.DEFAULT, false: colors.sand }}
+      trackColor={{ true: colors.gain.DEFAULT, false: colors.idle }}
       thumbColor="#ffffff"
     />
   );

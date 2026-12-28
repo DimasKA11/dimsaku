@@ -1,10 +1,6 @@
 import { View } from 'react-native';
 
-/** A chunky card, like a panel in a game menu. */
+/** A card with a thin border. */
 export function Panel({ className = '', children }: { className?: string; children: React.ReactNode }) {
-  return (
-    <View className={`rounded-3xl border-2 border-b-[6px] border-line bg-paper p-4 ${className}`}>
-      {children}
-    </View>
-  );
+  return <View className={`rounded-2xl border border-line bg-card p-4 ${className}`}>{children}</View>;
 }

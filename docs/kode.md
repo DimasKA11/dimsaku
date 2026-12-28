@@ -29,7 +29,7 @@ Semuanya terjadi di `src/app/_layout.tsx`:
 1. `client.ts` membuka `dompehku.db` dan menyalakan `PRAGMA foreign_keys`, supaya transaksi tidak bisa menunjuk kategori yang tidak ada.
 2. `useMigrations` menjalankan migrasi di `drizzle/` yang belum pernah dijalankan di HP itu. Kategori bawaan juga masuk lewat migrasi (`0001_default_categories.sql`), jadi hanya terisi sekali.
 3. Sebelum migrasi selesai, tidak ada layar yang tampil. Kalau gagal, pesan errornya ditampilkan.
-4. Font Nunito dimuat. Kalau gagal, aplikasi tetap jalan dengan font bawaan HP.
+4. Font Space Grotesk dimuat. Kalau gagal, aplikasi tetap jalan dengan font bawaan HP.
 5. `SplashScreen.hide()` menutup layar awal Android. Expo Router baru menutupnya setelah ada layar yang tampil, padahal `Intro` muncul lebih dulu.
 6. `Intro` tampil sekitar 2 detik, atau sampai diketuk.
 7. `AppLock` membungkus semua layar dan menutupinya kalau kunci aktif. Ia menunggu intro selesai, supaya permintaan sidik jari tidak menutupi intro.
@@ -79,6 +79,7 @@ Fungsi di `queries.ts`:
 | Fungsi | Kegunaan |
 |---|---|
 | `getBalance()` | Saldo dari semua bulan |
+| `getBalanceHistory(lastDay, days)` | Saldo di akhir setiap hari, untuk garis di beranda. Transaksi setelah `lastDay` tidak dihitung |
 | `getMonthTotals(month)` | Total per kategori dalam sebulan, terbesar dulu. Kategori beranggaran ikut muncul walau totalnya 0 |
 | `getMonthHistory(lastMonth, count)` | Pemasukan dan pengeluaran beberapa bulan untuk grafik. Bulan kosong diisi 0 |
 | `listTransactions(month)` | Daftar transaksi sebulan, terbaru dulu |
@@ -121,11 +122,12 @@ Query berjalan sinkron. Untuk data pribadi di HP ini cukup cepat dan kodenya leb
 | `toDateString(date)` | `Date` menjadi `2026-12-24` |
 | `parseDate('2026-12-24')` | Teks menjadi `Date` |
 | `shiftMonth('2026-12', 1)` | `2027-01` |
+| `shiftDay('2026-12-31', 1)` | `2027-01-01` |
 | `dayInMonth('2027-02', 31)` | `2027-02-28` |
 
 Pakai `today` atau `toDateString`, jangan `toISOString()`. `toISOString()` memakai waktu UTC, jadi transaksi sebelum jam 7 pagi WIB akan tercatat di hari sebelumnya.
 
-**`summary.ts`** berisi perhitungan: `budgetStatus` (`ok`, `near` mulai 80%, `over` kalau lewat), `groupByDay` untuk daftar per hari, `niceMax` untuk angka teratas sumbu grafik, `skyTime` (siang mulai jam 5, sore mulai jam 16, malam mulai jam 19), dan `mascotMood`.
+**`summary.ts`** berisi perhitungan: `budgetStatus` (`ok`, `near` mulai 80%, `over` kalau lewat), `groupByDay` untuk daftar per hari, dan `niceMax` untuk angka teratas sumbu grafik.
 
 **`colors.js`** berisi semua warna tema. **`header.ts`** berisi gaya bagian atas layar.
 
@@ -143,19 +145,19 @@ Pakai `today` atau `toDateString`, jangan `toISOString()`. `toISOString()` memak
 |---|---|
 | `AmountInput` | Isian rupiah dengan titik ribuan. File ini juga mengekspor `inputClass`, gaya isian yang dipakai bersama |
 | `AppLock` | Menutupi aplikasi saat terkunci |
-| `BalanceScene` | Saldo di atas langit bergaya anime, digambar dengan `react-native-svg`. Warnanya mengikuti siang, sore, dan malam. Pemandangannya hanya hiasan |
+| `BalanceCard` | Saldo, perubahannya dalam 30 hari, dan garis saldonya. Hijau kalau naik, merah muda kalau turun |
 | `BottomBar` | Tempat tombol utama di bawah layar |
-| `Button` | Tombol tebal yang turun saat ditekan, dengan variasi `primary`, `secondary`, dan `danger` |
+| `Button` | Tombol yang mengecil sedikit saat ditekan, dengan variasi `primary`, `secondary`, dan `danger` |
 | `CategoryIcon` | Kotak berisi emoji, atau huruf pertama untuk kategori buatan sendiri |
 | `CategoryPicker` | Pilihan kategori berbentuk kotak, dipakai di form transaksi dan hapus kategori |
 | `CategorySpending` | Baris kategori dengan batang anggaran |
 | `DateField` | Tombol tanggal yang membuka pemilih tanggal |
 | `GrowingBar` | Batang yang tumbuh dari nol, dipakai di anggaran dan grafik |
 | `Intro` | Pembuka saat aplikasi dinyalakan |
-| `Mascot` | Karakter anime bertudung kucing. `mood` menentukan wajahnya: `happy`, `worried` kalau ada anggaran yang hampir habis atau lewat, `sleepy` di malam hari |
+| `Logo` | Logo aplikasi, dipakai di intro, layar terkunci, Tentang, dan daftar kosong |
 | `MonthChart` | Grafik batang per bulan |
 | `MonthSwitcher` | Nama bulan di antara tombol sebelumnya dan berikutnya |
-| `Panel` | Kartu tebal, seperti panel di menu game |
+| `Panel` | Kartu dengan garis tepi tipis |
 | `Toggle` | Sakelar dengan warna aplikasi |
 | `TabBar`, `TabIcon` | Navbar di bawah dan ikonnya |
 | `TransactionRow` | Satu baris transaksi, dipakai di beranda dan Histori |
@@ -172,22 +174,23 @@ Pakai `today` atau `toDateString`, jangan `toISOString()`. `toISOString()` memak
 
 Gaya ditulis sebagai kelas Tailwind di `className`, yang diterjemahkan NativeWind ke gaya React Native. Tulis nama kelas secara utuh. Kelas yang dirangkai seperti `` `bg-${warna}-600` `` tidak akan ditemukan saat build.
 
-Temanya game santai bergaya anime: langit yang mengikuti waktu, maskot bertudung kucing, kartu dan tombol tebal, dan huruf bulat (Nunito). Semua warna ada di `src/lib/colors.js`, yang dibaca oleh `tailwind.config.js`:
+Temanya seperti aplikasi crypto: latar gelap, hijau terang, garis saldo seperti grafik harga, dan huruf Space Grotesk. Semua warna ada di `src/lib/colors.js`, yang dibaca oleh `tailwind.config.js`:
 
 | Nama | Dipakai untuk |
 |---|---|
-| `cream`, `paper`, `line` | Latar layar, latar kartu, garis tepi |
-| `sand` | Sakelar mati dan batang tanpa anggaran |
+| `screen`, `card`, `line` | Latar layar, latar kartu, garis tepi |
+| `idle` | Sakelar mati dan batang tanpa anggaran |
 | `ink`, `muted` | Teks utama, teks tambahan |
-| `leaf` | Hijau: tombol utama dan pemasukan |
-| `clay` | Terakota: pengeluaran, hapus, dan anggaran yang lewat |
-| `honey` | Kuning: anggaran hampir habis |
+| `gain` | Hijau: tombol utama dan pemasukan |
+| `loss` | Merah muda: pengeluaran, hapus, dan anggaran yang lewat |
+| `warn` | Kuning: anggaran hampir habis |
 
-- Pasangan hijau dan terakota di grafik sudah diperiksa supaya bisa dibedakan orang buta warna. Periksa lagi kalau warnanya diganti.
-- Warna pemandangan dan maskot ditulis langsung di komponennya, karena hanya dipakai di gambar itu. Bagian atas langit sengaja gelap supaya teks saldo yang putih tetap terbaca.
-- Logo aslinya ada di `assets/logo.svg`: kepala kucing dari dua bentuk tajam. Ikon PNG di `assets/images/` dibuat dari file itu, jadi harus dibuat ulang kalau logonya diubah.
-- Animasi memakai `react-native-reanimated` dengan gaya seperti CSS (`animationName`, `transitionProperty`). Animasi yang terus berulang ada di `BalanceScene` dan `Mascot`.
-- Beranda tetap terpasang di bawah layar lain, jadi `BalanceScene` menghentikan animasinya saat layar lain dibuka supaya hemat baterai.
+- Pasangan hijau dan merah muda di grafik (`gain.mark` dan `loss.mark`) sudah diperiksa supaya bisa dibedakan orang buta warna. Periksa lagi kalau warnanya diganti.
+- Teks di atas tombol berwarna terang memakai `text-screen`, yaitu warna latar yang gelap. Teks putih di situ sulit dibaca.
+- Warna latar juga ditulis di `app.json` (layar awal dan ikon Android). Ganti juga di sana kalau `screen` diubah.
+- Logo aslinya ada di `assets/logo.svg`: dua bentuk tajam. Ikon PNG di `assets/images/` dan komponen `Logo` memakai bentuk yang sama, jadi harus ikut diubah kalau logonya diganti.
+- Animasi memakai `react-native-reanimated` dengan gaya seperti CSS (`animationName`, `transitionProperty`). Animasi yang terus berulang ada di titik hari ini di `BalanceCard`.
+- Beranda tetap terpasang di bawah layar lain, jadi `BalanceCard` menghentikan animasinya saat layar lain dibuka supaya hemat baterai.
 - Animasi berulang, batang, dan intro tidak bergerak kalau HP diatur untuk mengurangi animasi. Intro tetap tampil, tetapi diam.
 - Tebal huruf diatur dengan `font-body`, `font-strong`, dan `font-heavy`. Kelas `font-bold` tidak dipakai, karena Android perlu satu file font untuk setiap ketebalan.
 - Bagian yang tidak membaca kelas Tailwind, seperti navigasi, sakelar, dan ikon, mengimpor warna dari `colors.js`.

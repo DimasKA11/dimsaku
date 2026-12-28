@@ -7,9 +7,9 @@ import { formatRupiah } from '@/lib/format';
 import { budgetStatus } from '@/lib/summary';
 
 const styles = {
-  ok: ['bg-leaf', 'text-muted'],
-  near: ['bg-honey-mark', 'text-honey'],
-  over: ['bg-clay-mark', 'text-clay'],
+  ok: ['bg-gain-mark', 'text-muted'],
+  near: ['bg-warn-mark', 'text-warn'],
+  over: ['bg-loss-mark', 'text-loss'],
 } as const;
 
 type Props = {
@@ -20,7 +20,7 @@ type Props = {
 /** With a budget the bar shows how much of it is used, otherwise the share of all spending. */
 export function CategorySpending({ category: { id, name, total, budget }, monthExpense }: Props) {
   const share = budget ? total / budget : total / monthExpense;
-  const [bar, text] = budget ? styles[budgetStatus(total, budget)] : ['bg-sand', 'text-muted'];
+  const [bar, text] = budget ? styles[budgetStatus(total, budget)] : ['bg-idle', 'text-muted'];
   const percent = Math.round(share * 100);
 
   let detail = `${percent}% dari pengeluaran`;
@@ -38,7 +38,7 @@ export function CategorySpending({ category: { id, name, total, budget }, monthE
           <Text className="flex-1 font-strong text-ink">{name}</Text>
           <Text className="font-heavy text-ink">{formatRupiah(total)}</Text>
         </View>
-        <View className="h-4 overflow-hidden rounded-full border-2 border-line bg-cream">
+        <View className="h-2.5 overflow-hidden rounded-full border border-line bg-screen">
           <GrowingBar axis="width" to={`${Math.min(percent, 100)}%`} className={`rounded-full ${bar}`} />
         </View>
         <View className="flex-row flex-wrap justify-between gap-x-3">

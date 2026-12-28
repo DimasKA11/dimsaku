@@ -102,7 +102,7 @@ export default function TransactionScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 16 }}>
         {/* Expense or income, and the amount */}
         <Panel className="gap-4">
-          <View className="flex-row rounded-2xl bg-cream p-1">
+          <View className="flex-row rounded-2xl bg-screen p-1">
             {(['expense', 'income'] as const).map((value) => (
               <Pressable
                 key={value}
@@ -113,8 +113,8 @@ export default function TransactionScreen() {
                   setType(value);
                   setValue('categoryId', 0);
                 }}
-                className={`flex-1 items-center rounded-xl py-3 ${type === value ? (value === 'income' ? 'bg-leaf' : 'bg-clay') : ''}`}>
-                <Text className={`font-heavy ${type === value ? 'text-white' : 'text-muted'}`}>
+                className={`flex-1 items-center rounded-xl py-3 ${type === value ? (value === 'income' ? 'bg-gain' : 'bg-loss') : ''}`}>
+                <Text className={`font-heavy ${type === value ? 'text-screen' : 'text-muted'}`}>
                   {value === 'income' ? 'Pemasukan' : 'Pengeluaran'}
                 </Text>
               </Pressable>
@@ -128,7 +128,7 @@ export default function TransactionScreen() {
               render={({ field }) => (
                 <AmountInput
                   label="Nominal dalam rupiah"
-                  className={`h-16 min-w-0 flex-1 text-4xl font-heavy ${type === 'income' ? 'text-leaf' : 'text-clay'}`}
+                  className={`h-16 min-w-0 flex-1 text-4xl font-heavy ${type === 'income' ? 'text-gain' : 'text-loss'}`}
                   autoFocus={!id}
                   value={field.value}
                   onChange={field.onChange}
@@ -156,7 +156,7 @@ export default function TransactionScreen() {
                     accessibilityLabel="Tambah kategori baru"
                     onPress={() => setAddingCategory(true)}
                     className="w-1/4 items-center gap-1 border-2 border-transparent px-1 py-2">
-                    <View className="h-11 w-11 items-center justify-center rounded-2xl border-2 border-dashed border-sand">
+                    <View className="h-11 w-11 items-center justify-center rounded-2xl border-2 border-dashed border-idle">
                       <Text className="text-xl text-muted">+</Text>
                     </View>
                     <Text className="text-xs text-muted">Baru</Text>
@@ -245,7 +245,7 @@ export default function TransactionScreen() {
 function ErrorText({ message }: { message?: string }) {
   if (!message) return null;
   return (
-    <Text accessibilityRole="alert" className="pb-1 text-sm text-clay">
+    <Text accessibilityRole="alert" className="pb-1 text-sm text-loss">
       {message}
     </Text>
   );

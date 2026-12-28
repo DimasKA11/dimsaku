@@ -26,17 +26,3 @@ export function niceMax(value: number) {
   const size = 10 ** Math.floor(Math.log10(value));
   return [1, 2, 3, 4, 5, 6, 8, 10].find((step) => step * size >= value)! * size;
 }
-
-export type SkyTime = 'day' | 'evening' | 'night';
-
-/** Which sky the home screen shows at this hour, 0 to 23. */
-export function skyTime(hour: number): SkyTime {
-  if (hour >= 5 && hour < 16) return 'day';
-  return hour >= 16 && hour < 19 ? 'evening' : 'night';
-}
-
-/** A budget running out matters more than the time of day. */
-export function mascotMood(categories: { total: number; budget: number | null }[], sky: SkyTime) {
-  if (categories.some((c) => c.budget && budgetStatus(c.total, c.budget) !== 'ok')) return 'worried';
-  return sky === 'night' ? 'sleepy' : 'happy';
-}

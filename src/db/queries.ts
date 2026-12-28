@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gte, isNotNull, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { dayInMonth, shiftMonth } from '@/lib/format';
+import { dayInMonth, shiftDay, shiftMonth } from '@/lib/format';
 
 import { db } from './client';
 import { categories, recurring, transactions, type CategoryType } from './schema';
@@ -60,16 +60,36 @@ export type Backup = z.infer<typeof backupSchema>;
 const inMonth = (month: string) =>
   and(gte(transactions.date, `${month}-01`), lte(transactions.date, `${month}-31`));
 
+/** Income minus expenses of the selected rows. */
+const net = sql<number>`coalesce(sum(case when ${categories.type} = 'income' then ${transactions.amount} else -${transactions.amount} end), 0)`;
+
 /** Income minus expenses over all months. */
 export function getBalance() {
   const row = db
-    .select({
-      balance: sql<number>`coalesce(sum(case when ${categories.type} = 'income' then ${transactions.amount} else -${transactions.amount} end), 0)`,
-    })
+    .select({ balance: net })
     .from(transactions)
     .innerJoin(categories, eq(categories.id, transactions.categoryId))
     .get();
   return row?.balance ?? 0;
+}
+
+/** The balance at the end of each day, oldest first: `days` days ago up to and including lastDay. */
+export function getBalanceHistory(lastDay: string, days = 30) {
+  const rows = db
+    .select({ date: transactions.date, net })
+    .from(transactions)
+    .innerJoin(categories, eq(categories.id, transactions.categoryId))
+    .where(lte(transactions.date, lastDay))
+    .groupBy(transactions.date)
+    .orderBy(asc(transactions.date))
+    .all();
+  let balance = 0;
+  let next = 0;
+  return Array.from({ length: days + 1 }, (_, i) => {
+    const day = shiftDay(lastDay, i - days);
+    while (next < rows.length && rows[next].date <= day) balance += rows[next++].net;
+    return balance;
+  });
 }
 
 /** Totals per category for a YYYY-MM month, largest first. Budgeted categories appear even at zero. */

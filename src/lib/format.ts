@@ -34,6 +34,13 @@ export function shiftMonth(month: string, by: number) {
   return toDateString(date).slice(0, 7);
 }
 
+/** Moves a YYYY-MM-DD date by a number of days. */
+export function shiftDay(value: string, by: number) {
+  const date = parseDate(value);
+  date.setDate(date.getDate() + by);
+  return toDateString(date);
+}
+
 /** The given day in a YYYY-MM month, or its last day when the month is shorter. */
 export function dayInMonth(month: string, day: number) {
   const [year, monthNumber] = month.split('-').map(Number);

@@ -35,7 +35,7 @@ export default function StatsScreen() {
       </Panel>
 
       {/* The same numbers as a table, newest month first */}
-      <View className="overflow-hidden rounded-3xl border-2 border-b-[6px] border-line bg-paper">
+      <View className="overflow-hidden rounded-2xl border border-line bg-card">
         {months.toReversed().map((m, index) => (
           <View
             key={m.month}
@@ -45,11 +45,11 @@ export default function StatsScreen() {
               <Text className="font-heavy text-ink">{formatRupiah(m.income - m.expense)}</Text>
             </View>
             <View className="flex-row justify-between gap-3">
-              <Text className="text-sm text-leaf">
+              <Text className="text-sm text-gain">
                 {m.income > 0 && '+'}
                 {formatRupiah(m.income)}
               </Text>
-              <Text className="text-sm text-clay">
+              <Text className="text-sm text-loss">
                 {m.expense > 0 && '-'}
                 {formatRupiah(m.expense)}
               </Text>

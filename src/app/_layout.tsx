@@ -1,9 +1,9 @@
 import '@/global.css';
 
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
-import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
-import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { SpaceGrotesk_500Medium } from '@expo-google-fonts/space-grotesk/500Medium';
+import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600SemiBold';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -27,7 +27,11 @@ import migrations from '../../drizzle/migrations';
  */
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
-  const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
+  const [fontsLoaded, fontError] = useFonts({
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_600SemiBold,
+    SpaceGrotesk_700Bold,
+  });
   const [introDone, setIntroDone] = useState(false);
   const endIntro = useCallback(() => setIntroDone(true), []);
   // Without the font the app still works, so a font error does not block it.
@@ -40,20 +44,20 @@ export default function RootLayout() {
 
   if (error) {
     return (
-      <View className="flex-1 items-center justify-center bg-white p-6">
-        <Text className="text-center text-base text-clay">Database gagal dibuka: {error.message}</Text>
+      <View className="flex-1 items-center justify-center bg-screen p-6">
+        <Text className="text-center text-base text-loss">Database gagal dibuka: {error.message}</Text>
       </View>
     );
   }
   if (!ready) return null;
 
   return (
-    <View className="flex-1 bg-cream">
-      <StatusBar style="dark" />
+    <View className="flex-1 bg-screen">
+      <StatusBar style="light" />
       {/* Waits for the intro, or the fingerprint prompt would cover it. */}
       {introDone && (
         <AppLock>
-          <Stack screenOptions={{ ...headerOptions, contentStyle: { backgroundColor: colors.cream } }}>
+          <Stack screenOptions={{ ...headerOptions, contentStyle: { backgroundColor: colors.screen } }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="transaction" options={{ title: 'Transaksi' }} />
             <Stack.Screen name="budget" options={{ title: 'Anggaran bulanan' }} />

@@ -31,7 +31,7 @@ export function TransactionRow({ item, detail, className = '' }: Props) {
             </Text>
           )}
         </View>
-        <Text className={`font-heavy ${isIncome ? 'text-leaf' : 'text-clay'}`}>
+        <Text className={`font-heavy ${isIncome ? 'text-gain' : 'text-loss'}`}>
           {isIncome ? '+' : '-'}
           {formatRupiah(item.amount)}
         </Text>

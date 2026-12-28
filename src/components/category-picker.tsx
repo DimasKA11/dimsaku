@@ -22,11 +22,11 @@ export function CategoryPicker({ categories, value, onChange, children }: Props)
           accessibilityLabel={c.name}
           accessibilityState={{ checked: value === c.id }}
           onPress={() => onChange(c.id)}
-          className={`w-1/4 items-center gap-1 rounded-2xl border-2 px-1 py-2 ${value === c.id ? 'border-leaf bg-leaf-soft' : 'border-transparent'}`}>
+          className={`w-1/4 items-center gap-1 rounded-2xl border-2 px-1 py-2 ${value === c.id ? 'border-gain bg-gain-soft' : 'border-transparent'}`}>
           <CategoryIcon id={c.id} name={c.name} />
           <Text
             numberOfLines={1}
-            className={`text-xs ${value === c.id ? 'font-heavy text-leaf' : 'text-muted'}`}>
+            className={`text-xs ${value === c.id ? 'font-heavy text-gain' : 'text-muted'}`}>
             {c.name}
           </Text>
         </Pressable>

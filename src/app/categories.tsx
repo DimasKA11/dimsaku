@@ -30,7 +30,7 @@ export default function CategoriesScreen() {
                     className={`flex-row items-center gap-3 py-3 active:opacity-60 ${index > 0 ? 'border-t border-line' : ''}`}>
                     <CategoryIcon id={c.id} name={c.name} />
                     <Text className="flex-1 font-strong text-ink">{c.name}</Text>
-                    <Text className="text-lg font-heavy text-leaf">›</Text>
+                    <Text className="text-lg font-heavy text-gain">›</Text>
                   </Pressable>
                 </Link>
               ))}

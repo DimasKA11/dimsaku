@@ -72,7 +72,7 @@ export default function CategoryScreen() {
           }}
         />
         {error !== '' && (
-          <Text accessibilityRole="alert" className="text-sm text-clay">
+          <Text accessibilityRole="alert" className="text-sm text-loss">
             {error}
           </Text>
         )}

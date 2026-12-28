@@ -13,6 +13,7 @@ import {
   findTransactions,
   firstRepeat,
   getBalance,
+  getBalanceHistory,
   getMonthHistory,
   getMonthTotals,
   getTransaction,
@@ -44,6 +45,11 @@ test('balance covers all months, totals and list only the chosen month', () => {
   expect(getMonthTotals('2026-12')).toMatchObject([{ name: 'Makan', type: 'expense', total: 35_000 }]);
   expect(listTransactions('2026-12').map((t) => t.amount)).toEqual([20_000, 15_000]);
   expect(listTransactions('2027-01')).toEqual([]);
+});
+
+test('balance history starts from older transactions and leaves out later ones', () => {
+  expect(getBalanceHistory('2026-12-02', 3)).toEqual([0, 5_000_000, 4_985_000, 4_985_000]);
+  expect(getBalanceHistory('2026-12-31', 1)).toEqual([4_985_000, 4_965_000]);
 });
 
 test('month history fills empty months and leaves out later ones', () => {

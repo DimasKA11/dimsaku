@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeOut, useReducedMotion } from 'react-native-reanimated';
 
-import { Mascot } from '@/components/mascot';
+import { Logo } from '@/components/logo';
 import { Text } from '@/components/text';
 
 const DURATION_MS = 2200;
@@ -45,14 +45,14 @@ export function Intro({ onDone }: { onDone: () => void }) {
         accessibilityRole="button"
         accessibilityLabel="Dompehku, oleh Dimas Kartiko Aji. Lewati pembuka"
         onPress={onDone}
-        className="flex-1 items-center justify-center bg-cream">
+        className="flex-1 items-center justify-center bg-screen">
         <Animated.View style={enter(jumpIn, 700, 0)}>
-          <Mascot size={190} />
+          <Logo size={136} />
         </Animated.View>
         <View className="flex-row pt-4">
           {[...'Dompehku'].map((letter, index) => (
             <Animated.View key={index} style={enter(popIn, 450, 450 + index * 60)}>
-              <Text className="text-5xl font-heavy text-leaf">{letter}</Text>
+              <Text className="text-5xl font-heavy text-gain">{letter}</Text>
             </Animated.View>
           ))}
         </View>

@@ -13,9 +13,8 @@ Untuk mengerjakan Dompehku sendiri, tanpa bantuan AI. Penjelasan cara kerja kode
 | Isi beranda | `src/app/(tabs)/index.tsx` |
 | Histori dan pencarian | `src/app/(tabs)/history.tsx` |
 | Form transaksi | `src/app/transaction.tsx` |
-| Karakter anime | `src/components/mascot.tsx` |
-| Langit, awan, dan kelopak sakura | `src/components/balance-scene.tsx` |
-| Jam siang, sore, dan malam | `skyTime` di `src/lib/summary.ts` |
+| Kartu saldo dan garisnya | `src/components/balance-card.tsx` |
+| Logo di dalam aplikasi | `src/components/logo.tsx` |
 | Batas peringatan anggaran (80%) | `budgetStatus` di `src/lib/summary.ts` |
 | Intro | `src/components/intro.tsx` |
 | Emoji kategori | `src/components/category-icon.tsx` |

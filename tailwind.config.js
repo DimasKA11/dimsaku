@@ -7,9 +7,9 @@ module.exports = {
       colors: require('./src/lib/colors'),
       // Android needs one font family per weight.
       fontFamily: {
-        body: ['Nunito_600SemiBold'],
-        strong: ['Nunito_700Bold'],
-        heavy: ['Nunito_800ExtraBold'],
+        body: ['SpaceGrotesk_500Medium'],
+        strong: ['SpaceGrotesk_600SemiBold'],
+        heavy: ['SpaceGrotesk_700Bold'],
       },
     },
   },
