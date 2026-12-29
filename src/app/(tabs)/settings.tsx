@@ -1,171 +1,146 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
 import * as DocumentPicker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
 import { Link, router, type Href } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Icon, type IconName } from '@/components/icon';
 import { Panel } from '@/components/panel';
 import { Text } from '@/components/text';
-import { Toggle } from '@/components/toggle';
-import { createBackup, parseBackup, restoreBackup, type Backup } from '@/db/queries';
-import { isLockOn, phoneHasLock, setLock, unlock } from '@/lib/app-lock';
-import { toDateString } from '@/lib/format';
-import { DEFAULT_TIME, getReminder, setReminder } from '@/lib/reminder';
+import { useAction } from '@/hooks/use-action';
+import { api } from '@/lib/api';
+import { authClient } from '@/lib/auth-client';
+import colors from '@/lib/colors';
+import { ask } from '@/lib/dialog';
+import { today } from '@/lib/format';
+import { page } from '@/lib/page';
+import { parseBackup, type Backup } from '@/lib/rules';
+import { getTheme, setTheme, type Theme } from '@/lib/theme';
 
-/** Writes a backup file, then opens Android's share sheet to save or send it. */
+const themes: [Theme, string][] = [
+  ['light', 'Terang'],
+  ['dark', 'Gelap'],
+  ['system', 'Ikut sistem'],
+];
+
+/** Downloads a backup file with all data of this account. */
 async function exportData() {
-  try {
-    const file = new File(Paths.cache, `dompehku-${toDateString(new Date())}.json`);
-    file.create({ overwrite: true });
-    await file.write(JSON.stringify(createBackup()));
-    await Sharing.shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json' });
-  } catch {
-    Alert.alert('Ekspor gagal', 'File cadangan tidak bisa dibuat. Coba lagi.');
-  }
+  const backup = await api('createBackup', {});
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `dimsaku-${today()}.json`;
+  link.click();
+  // Right away would be too early: some browsers are still reading the file.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /** Lets the user pick a backup file and replaces all data after a confirmation. */
 async function importData() {
+  // Any file type: phones often do not recognise .json files as JSON.
+  const picked = await DocumentPicker.getDocumentAsync();
+  if (picked.canceled) return;
   let backup: Backup;
   try {
-    // Any file type: Android often does not recognise .json files as JSON.
-    const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
-    if (result.canceled) return;
-    backup = parseBackup(await new File(result.assets[0].uri).text());
+    backup = parseBackup(await picked.assets[0].file!.text());
   } catch {
-    Alert.alert('Impor gagal', 'File ini bukan cadangan Dompehku yang valid.');
-    return;
+    throw new Error('File ini bukan cadangan Dimsaku yang valid.');
   }
-  Alert.alert(
+  const sure = ask(
     'Ganti semua data?',
-    `Data di HP ini akan diganti dengan ${backup.transactions.length} transaksi dari file. Ekspor dulu kalau data sekarang masih diperlukan.`,
-    [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Ganti data',
-        style: 'destructive',
-        onPress: () => {
-          try {
-            restoreBackup(backup);
-            router.navigate('/');
-          } catch {
-            Alert.alert('Impor gagal', 'Isi file rusak. Data lama tidak berubah.');
-          }
-        },
-      },
-    ],
+    `Semua data di akun ini akan diganti dengan ${backup.transactions.length} transaksi dari file. Ekspor dulu kalau data sekarang masih diperlukan.`,
   );
+  if (!sure) return;
+  await api('restoreBackup', backup);
+  router.navigate('/');
 }
 
-/** Tab "Pengaturan": links to other screens, app lock, daily reminder, export and import. */
+async function signOut() {
+  const { error } = await authClient.signOut();
+  if (error) throw new Error('Cek internet, lalu coba lagi.');
+}
+
+/** Tab "Pengaturan": links to other screens, the theme, export, import, and signing out. */
 export default function SettingsScreen() {
-  const [lockOn, setLockOn] = useState(isLockOn);
-  const [reminder, setReminderState] = useState(getReminder);
-  const [pickingTime, setPickingTime] = useState(false);
-
-  // null turns the reminder off. The switch always shows what was really saved.
-  const changeReminder = async (time: string | null) => {
-    try {
-      if (await setReminder(time)) return;
-      Alert.alert('Notifikasi belum diizinkan', 'Izinkan notifikasi untuk Dompehku di pengaturan HP.', [
-        { text: 'Nanti', style: 'cancel' },
-        { text: 'Buka pengaturan', onPress: () => Linking.openSettings() },
-      ]);
-    } catch {
-      Alert.alert('Pengingat gagal diubah', 'Coba lagi.');
-    } finally {
-      setReminderState(getReminder());
-    }
-  };
-
-  // Both turning on and turning off ask for the fingerprint or PIN first.
-  const changeLock = async (on: boolean) => {
-    try {
-      if (on && !(await phoneHasLock())) {
-        Alert.alert('HP belum punya kunci layar', 'Pasang PIN atau sidik jari di pengaturan HP dulu.');
-        return;
-      }
-      if (!(await unlock())) return;
-      setLock(on);
-      setLockOn(on);
-    } catch {
-      Alert.alert('Kunci gagal diubah', 'Coba lagi.');
-    }
-  };
+  const { data: session } = authClient.useSession();
+  const exporting = useAction('Ekspor gagal');
+  const importing = useAction('Impor gagal');
+  const leaving = useAction('Gagal keluar');
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <ScrollView contentContainerStyle={page}>
       <Panel className="py-1">
-        <LinkRow href="/categories" emoji="🏷️" title="Kategori" />
+        <LinkRow href="/categories" icon="tag" title="Kategori" />
         <View className="h-px bg-line" />
-        <LinkRow href="/recurring" emoji="🔁" title="Transaksi berulang" />
+        <LinkRow href="/recurring" icon="repeat" title="Transaksi berulang" />
         <View className="h-px bg-line" />
-        <LinkRow href="/about" emoji="👋" title="Tentang Dompehku" />
+        <LinkRow href="/about" icon="info" title="Tentang Dimsaku" />
       </Panel>
-      <Card
-        emoji="🔒"
-        title="Kunci aplikasi"
-        text="Minta sidik jari, wajah, atau PIN HP saat Dompehku dibuka dan setelah ditinggal 1 menit.">
-        <SwitchRow label="Kunci aplikasi" value={lockOn} onChange={changeLock} />
-      </Card>
-      <Card emoji="🔔" title="Pengingat harian" text="Notifikasi setiap hari supaya tidak lupa mencatat.">
-        <SwitchRow
-          label="Pengingat harian"
-          value={reminder !== null}
-          onChange={(on) => changeReminder(on ? DEFAULT_TIME : null)}
-        />
-        {reminder && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Jam pengingat, ${reminder}`}
-            onPress={() => setPickingTime(true)}
-            className="flex-row justify-between rounded-xl border border-line p-4 active:bg-screen">
-            <Text className="text-base text-ink">Jam</Text>
-            <Text className="text-base font-heavy text-ink">{reminder}</Text>
-          </Pressable>
-        )}
-        {reminder && pickingTime && (
-          <DateTimePicker
-            value={new Date(2000, 0, 1, Number(reminder.slice(0, 2)), Number(reminder.slice(3)))}
-            mode="time"
-            is24Hour
-            onValueChange={(_, date) => {
-              setPickingTime(false);
-              const pad = (n: number) => String(n).padStart(2, '0');
-              changeReminder(`${pad(date.getHours())}:${pad(date.getMinutes())}`);
-            }}
-            onDismiss={() => setPickingTime(false)}
-          />
-        )}
+      <Card icon="theme" title="Tema" text="Berlaku di perangkat ini.">
+        <ThemePicker />
       </Card>
       <Card
-        emoji="📤"
+        icon="upload"
         title="Ekspor"
-        text="Data hanya tersimpan di HP ini. Ekspor secara rutin dan simpan filenya di tempat lain, misalnya Google Drive. File cadangan tidak dienkripsi.">
-        <Button title="Ekspor data" onPress={exportData} />
+        text="Unduh semua data sebagai file cadangan. File ini tidak dienkripsi, jadi simpan di tempat yang aman.">
+        <Button
+          title={exporting.busy ? 'Menyiapkan...' : 'Ekspor data'}
+          disabled={exporting.busy}
+          onPress={() => exporting.run(exportData)}
+        />
       </Card>
       <Card
-        emoji="📥"
+        icon="download"
         title="Impor"
-        text="Kembalikan data dari file cadangan. Semua data di HP ini akan diganti.">
-        <Button title="Impor data" variant="secondary" onPress={importData} />
+        text="Masukkan data dari file cadangan, termasuk dari aplikasi Android. Semua data di akun ini akan diganti.">
+        <Button
+          title={importing.busy ? 'Mengimpor...' : 'Impor data'}
+          variant="secondary"
+          disabled={importing.busy}
+          onPress={() => importing.run(importData)}
+        />
+      </Card>
+      <Card icon="user" title="Akun" text={session?.user.email ?? ''}>
+        <Button
+          title="Keluar"
+          variant="secondary"
+          disabled={leaving.busy}
+          onPress={() => leaving.run(signOut)}
+        />
       </Card>
     </ScrollView>
   );
 }
 
+function ThemePicker() {
+  const [theme, setChosen] = useState(getTheme);
+  return (
+    <View accessibilityRole="radiogroup" aria-label="Tema" className="flex-row rounded-2xl bg-screen p-1">
+      {themes.map(([value, title]) => (
+        <Pressable
+          key={value}
+          accessibilityRole="radio"
+          aria-checked={theme === value}
+          onPress={() => {
+            setTheme(value);
+            setChosen(value);
+          }}
+          className={`flex-1 items-center rounded-xl py-3 ${theme === value ? 'bg-gain' : ''}`}>
+          <Text className={`font-heavy ${theme === value ? 'text-screen' : 'text-muted'}`}>{title}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** A row that opens another screen. */
-function LinkRow({ href, emoji, title }: { href: Href; emoji: string; title: string }) {
+function LinkRow({ href, icon, title }: { href: Href; icon: IconName; title: string }) {
   return (
     <Link href={href} asChild>
-      <Pressable accessibilityRole="button" className="flex-row justify-between py-4 active:opacity-60">
-        <Text className="text-lg font-heavy text-ink">
-          {emoji} {title}
-        </Text>
-        <Text className="text-lg font-heavy text-gain">›</Text>
+      <Pressable accessibilityRole="button" className="flex-row items-center gap-3 py-4 active:opacity-60">
+        <Icon name={icon} color={colors.gain.DEFAULT} />
+        <Text className="flex-1 text-lg font-heavy text-ink">{title}</Text>
+        <Icon name="right" color={colors.muted} />
       </Pressable>
     </Link>
   );
@@ -173,35 +148,21 @@ function LinkRow({ href, emoji, title }: { href: Href; emoji: string; title: str
 
 /** One setting: a title, an explanation, and its controls. */
 type CardProps = {
-  emoji: string;
+  icon: IconName;
   title: string;
   text: string;
   children: React.ReactNode;
 };
 
-function Card({ emoji, title, text, children }: CardProps) {
+function Card({ icon, title, text, children }: CardProps) {
   return (
     <Panel className="gap-3">
-      <Text className="text-lg font-heavy text-ink">
-        {emoji} {title}
-      </Text>
+      <View className="flex-row items-center gap-3">
+        <Icon name={icon} color={colors.gain.DEFAULT} />
+        <Text className="flex-1 text-lg font-heavy text-ink">{title}</Text>
+      </View>
       <Text className="text-base text-muted">{text}</Text>
       {children}
     </Panel>
-  );
-}
-
-type SwitchRowProps = {
-  label: string;
-  value: boolean;
-  onChange: (on: boolean) => void;
-};
-
-function SwitchRow({ label, value, onChange }: SwitchRowProps) {
-  return (
-    <View className="flex-row items-center justify-between gap-3">
-      <Text className="font-strong text-ink">{value ? 'Aktif' : 'Tidak aktif'}</Text>
-      <Toggle label={label} value={value} onChange={onChange} />
-    </View>
   );
 }

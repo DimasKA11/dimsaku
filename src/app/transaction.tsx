@@ -1,49 +1,76 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { AmountInput, inputClass } from '@/components/amount-input';
 import { BottomBar } from '@/components/bottom-bar';
 import { Button } from '@/components/button';
 import { CategoryPicker } from '@/components/category-picker';
 import { DateField } from '@/components/date-field';
+import { Loaded } from '@/components/loaded';
 import { Panel } from '@/components/panel';
 import { Text } from '@/components/text';
 import { Toggle } from '@/components/toggle';
-import {
-  addCategory,
-  deleteTransaction,
-  firstRepeat,
-  getTransaction,
-  listCategories,
-  saveRecurring,
-  saveTransaction,
-  transactionInput,
-  type TransactionInput,
-} from '@/db/queries';
-import type { CategoryType } from '@/db/schema';
+import { useAction } from '@/hooks/use-action';
+import { useApi } from '@/hooks/use-api';
+import { api, type Result } from '@/lib/api';
 import colors from '@/lib/colors';
+import { ask } from '@/lib/dialog';
 import { formatDate, today } from '@/lib/format';
+import { page } from '@/lib/page';
+import { firstRepeat, transactionInput, type TransactionInput } from '@/lib/rules';
+import type { CategoryType } from '@/server/queries';
 
-/**
- * The form to add a transaction, or to edit one when the address has an id (/transaction?id=3).
- * React Hook Form holds the values, and the rules are in transactionInput in queries.ts.
- */
+/** The form to add a transaction, or to edit one when the address has an id (/transaction?id=3). */
 export default function TransactionScreen() {
-  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = params.id ? Number(params.id) : undefined;
-  const [existing] = useState(() => (id ? getTransaction(id) : undefined));
+  const state = useApi(
+    useCallback(
+      () => Promise.all([api('listCategories', {}), id ? api('getTransaction', { id }) : undefined]),
+      [id],
+    ),
+  );
+
+  return (
+    <>
+      <Stack.Screen options={{ title: id ? 'Ubah transaksi' : 'Catat transaksi' }} />
+      <Loaded state={state}>
+        {([categories, existing]) =>
+          existing === null ? (
+            <Text className="p-6 text-center text-base text-muted">Transaksi ini sudah tidak ada.</Text>
+          ) : (
+            <TransactionForm
+              id={id}
+              existing={existing}
+              categories={categories}
+              onNewCategory={state.reload}
+            />
+          )
+        }
+      </Loaded>
+    </>
+  );
+}
+
+type FormProps = {
+  id?: number;
+  existing?: NonNullable<Result<'getTransaction'>>;
+  categories: Result<'listCategories'>;
+  /** Loads the categories again. */
+  onNewCategory: () => void;
+};
+
+/** React Hook Form holds the values, and the rules are in transactionInput in lib/rules.ts. */
+function TransactionForm({ id, existing, categories, onNewCategory }: FormProps) {
   const [type, setType] = useState<CategoryType>(existing?.type ?? 'expense');
-  const [categories, setCategories] = useState(listCategories);
   const [addingCategory, setAddingCategory] = useState(false);
   const [newCategory, setNewCategory] = useState('');
   const [repeat, setRepeat] = useState(false);
 
-  const { control, handleSubmit, setValue, setError, formState } = useForm({
+  const { control, handleSubmit, setValue, formState } = useForm({
     resolver: zodResolver(transactionInput),
     defaultValues: {
       amount: existing?.amount ?? 0,
@@ -55,51 +82,41 @@ export default function TransactionScreen() {
   const { errors } = formState;
   const date = useWatch({ control, name: 'date' });
 
-  // A ref, because a fast double tap lands before a disabled button can render.
-  const saved = useRef(false);
-  const onValid = (values: TransactionInput) => {
-    if (saved.current) return;
-    saved.current = true;
-    try {
-      if (repeat) saveRecurring(values, today());
-      else saveTransaction(values, id);
+  const saving = useAction('Transaksi gagal disimpan');
+  const onValid = (values: TransactionInput) =>
+    saving.run(async () => {
+      if (repeat) await api('saveRecurring', { values, today: today() });
+      else await api('saveTransaction', { id, values });
       router.back();
-    } catch {
-      saved.current = false;
-      setError('root', { message: 'Transaksi gagal disimpan. Coba lagi.' });
-    }
+      return true;
+    });
+
+  const deleting = useAction('Transaksi gagal dihapus');
+  const confirmDelete = () => {
+    if (!ask('Hapus transaksi?', 'Transaksi yang dihapus tidak bisa dikembalikan.')) return;
+    deleting.run(async () => {
+      await api('deleteTransaction', { id: id! });
+      router.back();
+      return true;
+    });
   };
 
-  const confirmDelete = () =>
-    Alert.alert('Hapus transaksi?', 'Transaksi yang dihapus tidak bisa dikembalikan.', [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Hapus',
-        style: 'destructive',
-        onPress: () => {
-          deleteTransaction(id!);
-          router.back();
-        },
-      },
-    ]);
-
+  const adding = useAction('Kategori gagal ditambah');
   const createCategory = () => {
     const name = newCategory.trim();
     if (!name) return;
-    const categoryId = addCategory(name, type);
-    setCategories(listCategories());
-    setValue('categoryId', categoryId, { shouldValidate: true });
-    setNewCategory('');
-    setAddingCategory(false);
+    adding.run(async () => {
+      const categoryId = await api('addCategory', { name, type });
+      onNewCategory();
+      setValue('categoryId', categoryId, { shouldValidate: true });
+      setNewCategory('');
+      setAddingCategory(false);
+    });
   };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={insets.top + 56}>
-      <Stack.Screen options={{ title: id ? 'Ubah transaksi' : 'Catat transaksi' }} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <View className="flex-1">
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={page}>
         {/* Expense or income, and the amount */}
         <Panel className="gap-4">
           <View className="flex-row rounded-2xl bg-screen p-1">
@@ -107,7 +124,7 @@ export default function TransactionScreen() {
               <Pressable
                 key={value}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: type === value }}
+                aria-checked={type === value}
                 onPress={() => {
                   if (type === value) return;
                   setType(value);
@@ -120,7 +137,8 @@ export default function TransactionScreen() {
               </Pressable>
             ))}
           </View>
-          <View className="flex-row items-center gap-2 px-2">
+          {/* The focus outline goes around the whole field, "Rp" included. */}
+          <View className="flex-row items-center gap-3 rounded-xl border border-line bg-screen px-4 focus-within:outline focus-within:outline-2 focus-within:outline-gain">
             <Text className="text-2xl font-heavy text-muted">Rp</Text>
             <Controller
               control={control}
@@ -128,7 +146,7 @@ export default function TransactionScreen() {
               render={({ field }) => (
                 <AmountInput
                   label="Nominal dalam rupiah"
-                  className={`h-16 min-w-0 flex-1 text-4xl font-heavy ${type === 'income' ? 'text-gain' : 'text-loss'}`}
+                  className={`h-16 min-w-0 flex-1 font-heavy outline-none ${field.value < 1_000_000_000 ? 'text-4xl' : 'text-2xl'} ${type === 'income' ? 'text-gain' : 'text-loss'}`}
                   autoFocus={!id}
                   value={field.value}
                   onChange={field.onChange}
@@ -181,7 +199,7 @@ export default function TransactionScreen() {
               <Button
                 title="Tambah"
                 variant="secondary"
-                disabled={!newCategory.trim()}
+                disabled={!newCategory.trim() || adding.busy}
                 onPress={createCategory}
               />
             </View>
@@ -231,13 +249,23 @@ export default function TransactionScreen() {
             <Toggle label="Ulangi tiap bulan" value={repeat} onChange={setRepeat} />
           </Panel>
         )}
-        {id && <Button title="Hapus transaksi" variant="danger" onPress={confirmDelete} />}
+        {id && (
+          <Button
+            title={deleting.busy ? 'Menghapus...' : 'Hapus transaksi'}
+            variant="danger"
+            disabled={deleting.busy || saving.busy}
+            onPress={confirmDelete}
+          />
+        )}
       </ScrollView>
       <BottomBar>
-        <ErrorText message={errors.root?.message} />
-        <Button title="Simpan" onPress={() => handleSubmit(onValid)()} />
+        <Button
+          title={saving.busy ? 'Menyimpan...' : 'Simpan'}
+          disabled={saving.busy || deleting.busy}
+          onPress={() => handleSubmit(onValid)()}
+        />
       </BottomBar>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

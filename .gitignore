@@ -31,7 +31,9 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -47,3 +49,9 @@ example
 
 # Android Studio settings on this computer
 .idea/
+
+# Database for trying things out on this computer
+.pglite/
+
+# Which Vercel project this folder belongs to
+.vercel/

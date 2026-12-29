@@ -1,3 +1,57 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Every theme color. Change one here and it changes everywhere. What each is for: src/lib/colors.js.
+ * color-scheme gives the browser's own parts, such as scrollbars and the date picker, the same theme.
+ */
+:root {
+  color-scheme: dark;
+  --screen: #0b0e11;
+  --card: #151a21;
+  --line: #2a323d;
+  --wash: #1d242c;
+  --idle: #5b6675;
+  --ink: #eef2f6;
+  --muted: #9aa5b4;
+  --gain: #2bd9a0;
+  --gain-soft: #10302a;
+  --gain-mark: #12ab84;
+  --loss: #ff7a93;
+  --loss-soft: #3a1a24;
+  --loss-mark: #cf2b5c;
+  --warn: #f5c451;
+  --warn-mark: #d99a1f;
+}
+
+/* src/lib/theme.ts sets data-theme. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --screen: #f2f5f8;
+  --card: #ffffff;
+  --line: #d3dae3;
+  --wash: #e9edf2;
+  --idle: #7d8897;
+  --ink: #10161d;
+  --muted: #54606f;
+  --gain: #07735a;
+  --gain-soft: #d5f3e8;
+  --gain-mark: #12a681;
+  --loss: #bd1f49;
+  --loss-soft: #fce3e9;
+  --loss-mark: #b5174a;
+  --warn: #835500;
+  --warn-mark: #c07f00;
+}
+
+body {
+  background-color: var(--screen);
+}
+
+/* Shows where the keyboard is, in the app's green instead of the browser's own color. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid theme('colors.gain.DEFAULT');
+  }
+}

@@ -20,7 +20,7 @@ export function CategoryPicker({ categories, value, onChange, children }: Props)
           key={c.id}
           accessibilityRole="radio"
           accessibilityLabel={c.name}
-          accessibilityState={{ checked: value === c.id }}
+          aria-checked={value === c.id}
           onPress={() => onChange(c.id)}
           className={`w-1/4 items-center gap-1 rounded-2xl border-2 px-1 py-2 ${value === c.id ? 'border-gain bg-gain-soft' : 'border-transparent'}`}>
           <CategoryIcon id={c.id} name={c.name} />

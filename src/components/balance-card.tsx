@@ -52,11 +52,7 @@ export function BalanceCard({ balance, history }: Props) {
           dalam {history.length - 1} hari
         </Text>
       </View>
-      <View
-        className="mr-5"
-        style={{ height: CHART_HEIGHT }}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants">
+      <View className="mr-5" style={{ height: CHART_HEIGHT }} aria-hidden>
         <Svg width="100%" height="100%" viewBox={`0 0 100 ${CHART_HEIGHT}`} preserveAspectRatio="none">
           <Defs>
             <LinearGradient id="balance" x1="0" y1="0" x2="0" y2="1">

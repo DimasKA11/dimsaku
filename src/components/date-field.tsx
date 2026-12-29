@@ -1,34 +1,18 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
-import { useState } from 'react';
-import { Platform, Pressable } from 'react-native';
+import { inputClass } from '@/components/amount-input';
 
-import { Text } from '@/components/text';
-import { formatDate, parseDate, toDateString } from '@/lib/format';
-
-/** Shows a YYYY-MM-DD date. Tapping it opens the phone's date picker. */
+/** A YYYY-MM-DD date. Uses the browser's own date picker, because the one for phones does not work there. */
 export function DateField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const [open, setOpen] = useState(false);
   return (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Tanggal, ${formatDate(value)}`}
-        onPress={() => setOpen(!open)}
-        className="rounded-xl border border-line bg-screen p-4">
-        <Text className="text-base text-ink">{formatDate(value)}</Text>
-      </Pressable>
-      {open && (
-        <DateTimePicker
-          value={parseDate(value)}
-          mode="date"
-          display={Platform.OS === 'ios' ? 'inline' : 'default'}
-          onValueChange={(_, date) => {
-            setOpen(false);
-            onChange(toDateString(date));
-          }}
-          onDismiss={() => setOpen(false)}
-        />
-      )}
-    </>
+    <input
+      type="date"
+      aria-label="Tanggal"
+      className={`${inputClass} border-solid`}
+      style={{ minWidth: 0 }}
+      value={value}
+      onChange={(event) => {
+        // Clearing the field gives an empty text, and a transaction always has a date.
+        if (event.target.value) onChange(event.target.value);
+      }}
+    />
   );
 }

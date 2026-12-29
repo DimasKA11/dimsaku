@@ -13,6 +13,8 @@ export function Toggle({ label, value, onChange }: Props) {
       onValueChange={onChange}
       trackColor={{ true: colors.gain.DEFAULT, false: colors.idle }}
       thumbColor="#ffffff"
+      // Only the browser has this one. Without it the button turns teal when on. React Native has no type for it.
+      {...{ activeThumbColor: '#ffffff' }}
     />
   );
 }

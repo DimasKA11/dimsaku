@@ -1,6 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./src/**/*.{ts,tsx}'],
+  // NativeWind needs this in the browser.
+  darkMode: 'class',
   presets: [require('nativewind/preset')],
   theme: {
     extend: {

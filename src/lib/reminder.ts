@@ -24,7 +24,7 @@ export async function setReminder(time: string | null) {
   if (time) {
     const [hour, minute] = time.split(':').map(Number);
     await Notifications.scheduleNotificationAsync({
-      content: { title: 'Dompehku', body: 'Sudah catat pengeluaran hari ini?' },
+      content: { title: 'Dimsaku', body: 'Sudah catat pengeluaran hari ini?' },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, channelId: CHANNEL, hour, minute },
     });
     Storage.setItemSync('reminder', time);

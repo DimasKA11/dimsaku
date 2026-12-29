@@ -43,14 +43,14 @@ export function Intro({ onDone }: { onDone: () => void }) {
     <Animated.View exiting={FadeOut.duration(300)} style={{ position: 'absolute', inset: 0 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Dompehku, oleh Dimas Kartiko Aji. Lewati pembuka"
+        accessibilityLabel="Dimsaku, oleh Dimas Kartiko Aji. Lewati pembuka"
         onPress={onDone}
         className="flex-1 items-center justify-center bg-screen">
         <Animated.View style={enter(jumpIn, 700, 0)}>
           <Logo size={136} />
         </Animated.View>
         <View className="flex-row pt-4">
-          {[...'Dompehku'].map((letter, index) => (
+          {[...'Dimsaku'].map((letter, index) => (
             <Animated.View key={index} style={enter(popIn, 450, 450 + index * 60)}>
               <Text className="text-5xl font-heavy text-gain">{letter}</Text>
             </Animated.View>

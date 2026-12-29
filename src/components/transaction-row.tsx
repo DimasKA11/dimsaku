@@ -3,8 +3,8 @@ import { Pressable, View } from 'react-native';
 
 import { CategoryIcon } from '@/components/category-icon';
 import { Text } from '@/components/text';
-import type { TransactionItem } from '@/db/queries';
 import { formatRupiah } from '@/lib/format';
+import type { TransactionItem } from '@/server/queries';
 
 type Props = {
   item: TransactionItem;

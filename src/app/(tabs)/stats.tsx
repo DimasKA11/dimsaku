@@ -1,21 +1,22 @@
 import { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { Loaded } from '@/components/loaded';
 import { MonthChart } from '@/components/month-chart';
 import { MonthSwitcher } from '@/components/month-switcher';
 import { Panel } from '@/components/panel';
 import { Text } from '@/components/text';
-import { getMonthHistory } from '@/db/queries';
-import { useRefresh } from '@/hooks/use-refresh';
-import { currentMonth, formatMonth, formatRupiah } from '@/lib/format';
+import { useApi } from '@/hooks/use-api';
+import { api, type Result } from '@/lib/api';
+import { currentMonth, formatMonth, formatRupiah, today } from '@/lib/format';
+import { page } from '@/lib/page';
 
 /** Tab "Grafik": six months of income and expenses, ending at the chosen month. */
 export default function StatsScreen() {
   const [lastMonth, setLastMonth] = useState(currentMonth);
-  const [months, setMonths] = useState(() => getMonthHistory(lastMonth));
   // The month highlighted in both the chart and the table.
   const [selected, setSelected] = useState(lastMonth);
-  useRefresh(useCallback(() => setMonths(getMonthHistory(lastMonth)), [lastMonth]));
+  const state = useApi(useCallback(() => api('stats', { lastMonth, today: today() }), [lastMonth]));
 
   const changeMonth = (month: string) => {
     setLastMonth(month);
@@ -23,12 +24,36 @@ export default function StatsScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <Loaded state={state}>
+      {(months) => (
+        <Stats
+          months={months}
+          lastMonth={lastMonth}
+          selected={selected}
+          onMonth={changeMonth}
+          onSelect={setSelected}
+        />
+      )}
+    </Loaded>
+  );
+}
+
+type StatsProps = {
+  months: Result<'stats'>;
+  lastMonth: string;
+  selected: string;
+  onMonth: (month: string) => void;
+  onSelect: (month: string) => void;
+};
+
+function Stats({ months, lastMonth, selected, onMonth, onSelect }: StatsProps) {
+  return (
+    <ScrollView contentContainerStyle={page}>
       <Panel className="gap-4">
-        <MonthSwitcher month={lastMonth} onChange={changeMonth} />
+        <MonthSwitcher month={lastMonth} onChange={onMonth} />
         <Text className="font-heavy text-ink">Pemasukan dan pengeluaran, 6 bulan</Text>
         {months.some((m) => m.income || m.expense) ? (
-          <MonthChart months={months} selected={selected} onSelect={setSelected} />
+          <MonthChart months={months} selected={selected} onSelect={onSelect} />
         ) : (
           <Text className="py-8 text-center text-muted">Belum ada transaksi dalam 6 bulan ini.</Text>
         )}
@@ -39,7 +64,7 @@ export default function StatsScreen() {
         {months.toReversed().map((m, index) => (
           <View
             key={m.month}
-            className={`gap-1 p-4 ${index > 0 ? 'border-t border-line' : ''} ${m.month === selected ? 'bg-line/40' : ''}`}>
+            className={`gap-1 p-4 ${index > 0 ? 'border-t border-line' : ''} ${m.month === selected ? 'bg-wash' : ''}`}>
             <View className="flex-row justify-between gap-3">
               <Text className="font-heavy text-ink">{formatMonth(m.month)}</Text>
               <Text className="font-heavy text-ink">{formatRupiah(m.income - m.expense)}</Text>

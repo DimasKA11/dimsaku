@@ -2,8 +2,8 @@ import { sql } from 'drizzle-orm';
 import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 /**
- * The tables in the phone's database. After changing this file, run `npm run db:generate`.
- * That writes a migration to drizzle/, which each phone runs once the next time the app opens.
+ * The tables in the phone's database. The screens still use these until they switch to the online
+ * database in src/server/schema.ts, so make table changes there. Each phone runs drizzle/ once.
  */
 
 /** What money is spent on or comes from. The first ones are added by drizzle/0001_default_categories.sql. */

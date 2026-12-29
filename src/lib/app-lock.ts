@@ -16,7 +16,7 @@ export async function unlock() {
   // Removing the phone's lock already needs its PIN. Refusing here would shut the owner out for good.
   if (!(await phoneHasLock())) return true;
   const result = await LocalAuthentication.authenticateAsync({
-    promptMessage: 'Buka Dompehku',
+    promptMessage: 'Buka Dimsaku',
     cancelLabel: 'Batal',
   });
   return result.success;

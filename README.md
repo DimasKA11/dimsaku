@@ -1,8 +1,12 @@
-# Dompehku
+# Dimsaku
 
-Aplikasi pencatat keuangan pribadi. Fokus saat ini: Android. Semua data disimpan di HP, tanpa akun dan tanpa server.
+Aplikasi pencatat keuangan pribadi yang dibuka lewat browser di iPhone, Android, dan PC. Perlu akun, dan datanya disimpan di server.
+
+Ini versi online di cabang `online`, masih dibuat dan belum dipasang di internet. Versi Android tanpa akun dan tanpa internet ada di cabang `main`, dengan nama lamanya, Dompehku.
 
 - [docs/kode.md](docs/kode.md): cara kerja kodenya
+- [docs/erd.md](docs/erd.md): tabel di database
+- [docs/online.md](docs/online.md): memasang di internet dengan Vercel dan Neon
 - [docs/menambah-fitur.md](docs/menambah-fitur.md): langkah mengubah dan menambah fitur sendiri
 
 ## Fitur
@@ -13,20 +17,23 @@ Aplikasi pencatat keuangan pribadi. Fokus saat ini: Android. Semua data disimpan
 - Kategori bawaan dan buatan sendiri, bisa diganti nama dan dihapus
 - Saldo dengan grafik 30 hari terakhir, ringkasan bulanan, dan grafik 6 bulan
 - Anggaran bulanan per kategori dengan peringatan
-- Pengingat harian lewat notifikasi
-- Kunci aplikasi dengan sidik jari, wajah, atau PIN HP
-- Ekspor dan impor cadangan data
+- Login dengan email dan password
+- Tema terang, gelap, atau ikut sistem
+- Tampilan HP dengan menu di bawah, dan tampilan PC dengan menu di kiri
+- Bisa dipasang di layar utama HP atau PC seperti aplikasi biasa (PWA)
+- Ekspor dan impor cadangan data, termasuk cadangan dari versi Android
 
 ## Menjalankan
 
-Perlu Node.js dan aplikasi Expo Go di HP. HP dan laptop harus di Wi-Fi yang sama.
+Perlu Node.js. Salin `.env.example` menjadi `.env` dan isi, lalu:
 
 ```sh
 npm install
-npx expo start
+npm run db:migrate
+npx expo start --web
 ```
 
-Pindai kode QR yang muncul dengan Expo Go. Tekan `Ctrl+C` untuk berhenti.
+Buka http://localhost:8081. Halaman pertama butuh sekitar 20 detik. Tekan `Ctrl+C` untuk berhenti, dan hentikan juga sebelum menjalankan `db:migrate` lagi.
 
 | Perintah | Fungsi |
 |---|---|
@@ -35,7 +42,8 @@ Pindai kode QR yang muncul dengan Expo Go. Tekan `Ctrl+C` untuk berhenti.
 | `npm test` | Menjalankan semua test |
 | `npm run typecheck` | Memeriksa tipe TypeScript |
 | `npm run lint` | Memeriksa gaya dan kesalahan umum |
-| `npm run db:generate` | Membuat migrasi setelah skema database berubah |
+| `npm run db:generate` | Membuat migrasi setelah `src/server/schema.ts` berubah |
+| `npm run db:migrate` | Menjalankan migrasi, di Neon kalau `DATABASE_URL` diisi, selain itu di laptop |
 
 Pasang library baru dengan `npx expo install <nama>`, supaya versinya cocok dengan Expo SDK proyek ini.
 
@@ -45,13 +53,12 @@ Kalau `npm run typecheck` menolak alamat layar yang baru dibuat, jalankan `npx e
 
 | Kebutuhan | Library |
 |---|---|
-| Aplikasi | React Native, Expo SDK 58, TypeScript |
-| Navigasi | Expo Router |
-| Database | SQLite (`expo-sqlite`) dan Drizzle ORM |
+| Aplikasi | React Native Web, Expo SDK 58, TypeScript |
+| Navigasi dan API | Expo Router |
+| Database | PostgreSQL di Neon (PGlite di laptop) dan Drizzle ORM |
+| Login | Better Auth |
 | Form dan validasi | React Hook Form dan Zod |
 | Tampilan | NativeWind (Tailwind), font Space Grotesk, gambar SVG (`react-native-svg`), animasi (`react-native-reanimated`) |
-| Notifikasi | `expo-notifications`, hanya notifikasi lokal |
-| Kunci aplikasi | `expo-local-authentication` |
 | Test | Jest |
 
 Grafik dibuat dari komponen `View` biasa, tanpa library grafik.
@@ -60,69 +67,43 @@ Grafik dibuat dari komponen `View` biasa, tanpa library grafik.
 
 ```
 src/app/          Layar. Setiap file adalah satu halaman.
-  _layout.tsx       Migrasi database, intro, kunci aplikasi, navigasi
+  _layout.tsx       Intro, login, navigasi
+  api/              Alamat yang dipanggil aplikasi: data dan login
   (tabs)/           Layar yang punya navbar
     _layout.tsx       Daftar tab
     index.tsx         Beranda
     history.tsx       Histori dan pencarian
     stats.tsx         Grafik 6 bulan
-    settings.tsx      Kunci, pengingat, ekspor, impor
+    settings.tsx      Ekspor, impor, keluar
   transaction.tsx   Tambah dan ubah transaksi
   budget.tsx        Anggaran bulanan
   recurring.tsx     Transaksi berulang
   categories.tsx    Daftar kategori
   category.tsx      Ganti nama dan hapus kategori
   about.tsx         Pembuat dan teknologi
+src/server/       Tabel, semua SQL, aksi API, dan login. Hanya berjalan di server.
 src/components/   Komponen yang dipakai layar
-src/db/           Skema, koneksi, dan semua query
-src/hooks/        Menyegarkan data saat layar tampil
-src/lib/          Format, perhitungan, warna, kunci, dan pengingat
-drizzle/          Migrasi database
-__mocks__/        Pengganti SQLite untuk test
+src/hooks/        Memuat data dan menjalankan tombol
+public/           Ikon dan nama untuk layar utama HP (PWA)
+src/lib/          Pemanggil API, aturan isian, format, perhitungan, warna
 ```
 
-Layar tidak menulis SQL sendiri. Semua akses data transaksi, kategori, dan anggaran lewat `src/db/queries.ts`.
+Layar tidak menulis SQL dan tidak membuka database. Semua data diminta lewat `api()` di `src/lib/api.ts`.
+
+Sisa versi Android yang tidak dipakai lagi di cabang ini: `src/db/`, `drizzle/`, `__mocks__/`, `src/lib/app-lock.ts`, `src/lib/reminder.ts`, `src/components/app-lock.tsx`, dan `src/hooks/use-refresh.ts`.
 
 ## Data
 
-**`categories`**
-
-| Kolom | Isi |
-|---|---|
-| `id` | Nomor kategori |
-| `name` | Nama, unik untuk setiap jenis |
-| `type` | `income` atau `expense` |
-| `budget` | Batas per bulan dalam rupiah, `null` kalau tanpa batas |
-
-**`transactions`**
-
-| Kolom | Isi |
-|---|---|
-| `id` | Nomor transaksi |
-| `amount` | Rupiah bulat, selalu lebih dari 0 |
-| `categoryId` | Kategori. Jenis transaksi mengikuti jenis kategorinya |
-| `date` | Tanggal lokal, `YYYY-MM-DD` |
-| `note` | Catatan, boleh kosong |
-
-**`recurring`**
-
-| Kolom | Isi |
-|---|---|
-| `id` | Nomor aturan |
-| `amount`, `categoryId`, `note` | Isi transaksi yang akan dicatat |
-| `day` | Tanggal dalam bulan, 1 sampai 31 |
-| `nextDate` | Tanggal pencatatan berikutnya, `YYYY-MM-DD` |
-
-Pengaturan kunci dan pengingat disimpan terpisah di `expo-sqlite/kv-store`. Keduanya tidak ikut diekspor.
+Tabel dan kolomnya ada di [docs/erd.md](docs/erd.md).
 
 ### Mengubah database
 
-1. Ubah `src/db/schema.ts`.
+1. Ubah `src/server/schema.ts`.
 2. Jalankan `npm run db:generate`.
-3. Baca file SQL baru di `drizzle/`, pastikan data lama tidak hilang.
+3. Baca file SQL baru di `src/server/migrations/`, pastikan data lama tidak hilang.
 4. Kalau kolom baru ikut diekspor, beri nilai bawaan di `backupSchema` supaya cadangan lama tetap bisa diimpor.
 
-Jangan mengubah migrasi yang sudah pernah dijalankan di HP. Buat migrasi baru.
+Jangan mengubah migrasi yang sudah pernah dijalankan di Neon. Buat migrasi baru.
 
 ### File cadangan
 
@@ -133,13 +114,11 @@ File JSON berisi `app`, `version`, `categories`, `transactions`, dan `recurring`
 - **Anggaran** berlaku sama untuk semua bulan. Mengubahnya juga mengubah perbandingan bulan lalu. Peringatan mulai di 80%.
 - **Transaksi berulang** dicatat saat aplikasi dibuka, bukan di latar belakang. Bulan yang terlewat ikut diisi. Isinya belum bisa diubah: hentikan, lalu buat lagi.
 - **Menghapus kategori** yang masih dipakai mengharuskan memilih penggantinya, jadi tidak ada transaksi yang hilang.
-- **Kunci aplikasi** aktif lagi setelah aplikasi ditinggal 1 menit. Kunci menutupi layar, tetapi tidak mengenkripsi database. Kalau kunci layar HP dihapus, aplikasi terbuka tanpa bertanya supaya pemilik tidak kehilangan akses.
-- **Pengingat** bisa terlambat beberapa menit karena Android menghemat baterai.
-- **Expo Go di Android** menampilkan peringatan bahwa push notification tidak tersedia. Itu wajar, karena aplikasi ini hanya memakai notifikasi lokal.
+- **Tanpa internet** data tidak bisa dimuat atau disimpan. Aplikasi menampilkan pesan, dan isian form tidak hilang.
 
 ## Belum ada
 
-Mengubah transaksi berulang, beberapa dompet, mode terang, dan sinkronisasi.
+Pemasangan di layar utama HP (PWA), mencatat tanpa internet, akun lebih dari satu, mengubah transaksi berulang, beberapa dompet, dan mode terang. Kunci aplikasi dan pengingat harian hanya ada di versi Android.
 
 ## Pembuat
 

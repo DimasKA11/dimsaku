@@ -60,7 +60,7 @@ export function AppLock({ children }: { children: React.ReactNode }) {
           accessibilityViewIsModal
           className="absolute inset-0 items-center justify-center gap-6 bg-screen p-8">
           <Logo size={112} />
-          <Text className="text-2xl font-heavy text-ink">Dompehku terkunci</Text>
+          <Text className="text-2xl font-heavy text-ink">Dimsaku terkunci</Text>
           <Button title="Buka kunci" onPress={ask} />
         </View>
       )}

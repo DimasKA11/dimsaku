@@ -1,41 +1,45 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCallback, useState } from 'react';
+import { ScrollView, View } from 'react-native';
 
 import { AmountInput, inputClass } from '@/components/amount-input';
 import { BottomBar } from '@/components/bottom-bar';
 import { Button } from '@/components/button';
 import { CategoryIcon } from '@/components/category-icon';
+import { Loaded } from '@/components/loaded';
 import { Text } from '@/components/text';
-import { listCategories, saveBudgets } from '@/db/queries';
+import { useAction } from '@/hooks/use-action';
+import { useApi } from '@/hooks/use-api';
+import { api, type Result } from '@/lib/api';
+import { page } from '@/lib/page';
 
 /** Screen "Anggaran bulanan": a monthly limit for each expense category. */
 export default function BudgetScreen() {
-  const insets = useSafeAreaInsets();
+  const state = useApi(useCallback(() => api('listCategories', {}), []));
+  return <Loaded state={state}>{(categories) => <BudgetForm categories={categories} />}</Loaded>;
+}
+
+function BudgetForm({ categories }: { categories: Result<'listCategories'> }) {
   const [items, setItems] = useState(() =>
-    listCategories()
+    categories
       .filter((c) => c.type === 'expense')
       .map((c) => ({ id: c.id, name: c.name, budget: c.budget ?? 0 })),
   );
 
-  const save = () => {
-    try {
-      saveBudgets(items);
-    } catch {
-      Alert.alert('Anggaran gagal disimpan', 'Coba lagi.');
-      return;
-    }
-    // Unlike router.back(), a second tap here does nothing.
-    router.dismissTo('/');
-  };
+  const { busy, run } = useAction('Anggaran gagal disimpan');
+  const save = () =>
+    run(async () => {
+      await api(
+        'saveBudgets',
+        items.map(({ id, budget }) => ({ id, budget })),
+      );
+      router.dismissTo('/');
+      return true;
+    });
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={insets.top + 56}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <View className="flex-1">
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={page}>
         <Text className="text-base text-muted">
           Batas pengeluaran tiap bulan, berlaku untuk semua bulan. Kosongkan kalau tidak perlu batas.
         </Text>
@@ -60,8 +64,8 @@ export default function BudgetScreen() {
         </View>
       </ScrollView>
       <BottomBar>
-        <Button title="Simpan" onPress={save} />
+        <Button title={busy ? 'Menyimpan...' : 'Simpan'} disabled={busy} onPress={save} />
       </BottomBar>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

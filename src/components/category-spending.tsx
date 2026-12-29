@@ -2,14 +2,16 @@ import { View } from 'react-native';
 
 import { CategoryIcon } from '@/components/category-icon';
 import { GrowingBar } from '@/components/growing-bar';
+import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
+import colors from '@/lib/colors';
 import { formatRupiah } from '@/lib/format';
 import { budgetStatus } from '@/lib/summary';
 
 const styles = {
-  ok: ['bg-gain-mark', 'text-muted'],
-  near: ['bg-warn-mark', 'text-warn'],
-  over: ['bg-loss-mark', 'text-loss'],
+  ok: ['bg-gain-mark', 'text-muted', undefined],
+  near: ['bg-warn-mark', 'text-warn', colors.warn.DEFAULT],
+  over: ['bg-loss-mark', 'text-loss', colors.loss.DEFAULT],
 } as const;
 
 type Props = {
@@ -20,14 +22,14 @@ type Props = {
 /** With a budget the bar shows how much of it is used, otherwise the share of all spending. */
 export function CategorySpending({ category: { id, name, total, budget }, monthExpense }: Props) {
   const share = budget ? total / budget : total / monthExpense;
-  const [bar, text] = budget ? styles[budgetStatus(total, budget)] : ['bg-idle', 'text-muted'];
+  const [bar, text, warning] = budget ? styles[budgetStatus(total, budget)] : ['bg-idle', 'text-muted'];
   const percent = Math.round(share * 100);
 
   let detail = `${percent}% dari pengeluaran`;
   if (budget) {
     const left = budget - total;
-    detail = left < 0 ? `⚠️ Lewat ${formatRupiah(-left)}` : `Sisa ${formatRupiah(left)}`;
-    if (budgetStatus(total, budget) === 'near') detail = `⚠️ ${detail}`;
+    detail = left < 0 ? `Lewat ${formatRupiah(-left)}` : `Sisa ${formatRupiah(left)}`;
+    if (budgetStatus(total, budget) === 'near') detail = `Hampir habis, sisa ${formatRupiah(left)}`;
   }
 
   return (
@@ -42,7 +44,10 @@ export function CategorySpending({ category: { id, name, total, budget }, monthE
           <GrowingBar axis="width" to={`${Math.min(percent, 100)}%`} className={`rounded-full ${bar}`} />
         </View>
         <View className="flex-row flex-wrap justify-between gap-x-3">
-          <Text className={`text-sm ${text}`}>{detail}</Text>
+          <View className="flex-row items-center gap-1">
+            {warning && <Icon name="warning" color={warning} size={16} />}
+            <Text className={`text-sm ${text}`}>{detail}</Text>
+          </View>
           {budget && <Text className="text-sm text-muted">dari {formatRupiah(budget)}</Text>}
         </View>
       </View>

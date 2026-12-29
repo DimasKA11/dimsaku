@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run db:migrate && expo export -p web",
+  "outputDirectory": "dist/client",
+  "regions": ["sin1"],
+  "functions": {
+    "api/index.ts": { "includeFiles": "dist/server/**" }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+}

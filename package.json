@@ -3,9 +3,11 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@expo-google-fonts/space-grotesk": "^0.4.1",
     "@hookform/resolvers": "^5",
     "@react-native-community/datetimepicker": "9.2.1",
+    "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.4",
     "expo": "~58.1.5",
     "expo-constants": "~58.0.16",
@@ -22,6 +24,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
     "nativewind": "^4.2.7",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-hook-form": "^7",
@@ -55,13 +58,33 @@
     "ios": "expo start --ios",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "check": "npm run typecheck && npm run lint && npm test",
     "format": "npx prettier@3 --write src",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "private": true,
   "jest": {
-    "preset": "jest-expo"
+    "projects": [
+      {
+        "displayName": "app",
+        "preset": "jest-expo",
+        "testPathIgnorePatterns": [
+          "/node_modules/",
+          "/src/server/"
+        ]
+      },
+      {
+        "displayName": "server",
+        "testEnvironment": "node",
+        "testMatch": [
+          "<rootDir>/src/server/**/*.test.ts"
+        ],
+        "moduleNameMapper": {
+          "^@/(.*)$": "<rootDir>/src/$1"
+        }
+      }
+    ]
   }
 }

@@ -4,13 +4,15 @@ import { ScrollView, View } from 'react-native';
 import { Logo } from '@/components/logo';
 import { Panel } from '@/components/panel';
 import { Text } from '@/components/text';
+import { page } from '@/lib/page';
 
 const STACK = [
-  ['React Native', 'Kerangka aplikasi'],
-  ['Expo', 'Navigasi, notifikasi, kunci aplikasi'],
+  ['React Native Web', 'Kerangka aplikasi'],
+  ['Expo Router', 'Navigasi dan API'],
   ['TypeScript', 'Bahasa pemrograman'],
-  ['SQLite', 'Database di dalam HP'],
+  ['PostgreSQL di Neon', 'Database online'],
   ['Drizzle ORM', 'Membaca dan menulis database'],
+  ['Better Auth', 'Login dan sesi'],
   ['React Hook Form, Zod', 'Form dan pemeriksaan isinya'],
   ['NativeWind', 'Gaya tampilan'],
   ['Reanimated, SVG', 'Animasi dan gambar'],
@@ -19,10 +21,10 @@ const STACK = [
 /** Screen "Tentang": who made the app and what it is built with. */
 export default function AboutScreen() {
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <ScrollView contentContainerStyle={page}>
       <Panel className="items-center gap-1 py-6">
         <Logo size={96} />
-        <Text className="pt-2 text-3xl font-heavy text-ink">Dompehku</Text>
+        <Text className="pt-2 text-3xl font-heavy text-ink">Dimsaku</Text>
         <Text className="text-muted">Versi {Constants.expoConfig?.version}</Text>
       </Panel>
       <Panel className="gap-1">
@@ -32,7 +34,8 @@ export default function AboutScreen() {
       <Panel className="gap-1">
         <Text className="font-heavy text-ink">Data kamu</Text>
         <Text className="text-base text-muted">
-          Semua catatan hanya disimpan di HP ini. Tidak ada akun dan tidak ada server.
+          Catatanmu disimpan di server dan hanya bisa dibuka lewat akunmu. Karena itu isinya sama di semua
+          perangkat.
         </Text>
       </Panel>
       <Panel className="gap-3">

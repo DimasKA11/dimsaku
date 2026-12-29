@@ -61,7 +61,7 @@ function TabButton({ title, icon, active, onPress }: TabButtonProps) {
     <Pressable
       accessibilityRole="tab"
       accessibilityLabel={title}
-      accessibilityState={{ selected: active }}
+      aria-selected={active}
       onPress={onPress}
       className="flex-1 items-center gap-0.5 py-1 active:opacity-60">
       <Animated.View

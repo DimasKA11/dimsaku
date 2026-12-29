@@ -1,58 +1,22 @@
 import { and, asc, count, desc, eq, gte, isNotNull, lte, or, sql } from 'drizzle-orm';
-import { z } from 'zod';
 
 import { dayInMonth, shiftDay, shiftMonth } from '@/lib/format';
+import { firstRepeat, SEARCH_LIMIT, type Backup, type TransactionInput } from '@/lib/rules';
 
 import { db } from './client';
 import { categories, recurring, transactions, type CategoryType } from './schema';
 
+export * from '@/lib/rules';
+
 /**
  * Every read and write of the money data goes through this file. Screens never write SQL.
  *
- * Sections, in order: input rules, transactions, categories, budgets, repeating transactions, backup.
+ * Sections, in order: transactions, categories, budgets, repeating transactions, backup.
  * The tables are described in schema.ts.
  *
  * Calls are synchronous: the result is there on the next line, no await needed.
  * Every change here should have a test in queries.test.ts.
  */
-
-// ---------- Input rules ----------
-
-/** What a valid transaction looks like. The messages appear under the form fields. */
-export const transactionInput = z.object({
-  amount: z.int('Isi nominal').positive('Isi nominal').max(999_999_999_999, 'Nominal terlalu besar'),
-  categoryId: z.int().positive('Pilih kategori'),
-  date: z.iso.date(),
-  note: z.string().trim().max(200, 'Catatan maksimal 200 karakter'),
-});
-export type TransactionInput = z.infer<typeof transactionInput>;
-
-/** What a valid backup file looks like. A new field needs a default, or older files stop importing. */
-const backupSchema = z.object({
-  app: z.literal('dompehku'),
-  version: z.literal(1),
-  categories: z.array(
-    z.object({
-      id: z.int().positive(),
-      name: z.string().trim().min(1),
-      type: z.enum(['income', 'expense']),
-      // Backups made before budgets existed do not have this field.
-      budget: z.int().positive().nullable().default(null),
-    }),
-  ),
-  transactions: z.array(transactionInput.extend({ id: z.int().positive() })),
-  // Backups made before recurring transactions existed do not have this list.
-  recurring: z
-    .array(
-      transactionInput.pick({ amount: true, categoryId: true, note: true }).extend({
-        id: z.int().positive(),
-        day: z.int().min(1).max(31),
-        nextDate: z.iso.date(),
-      }),
-    )
-    .default([]),
-});
-export type Backup = z.infer<typeof backupSchema>;
 
 // ---------- Transactions ----------
 
@@ -149,9 +113,6 @@ const selectTransactions = () =>
 export const listTransactions = (month: string) => selectTransactions().where(inMonth(month)).all();
 
 export type TransactionItem = ReturnType<typeof listTransactions>[number];
-
-/** The most results a search over all months returns. */
-export const SEARCH_LIMIT = 100;
 
 type TransactionFilter = {
   /** Found in the note or category name, or equal to the amount. */
@@ -274,14 +235,6 @@ export function saveBudgets(budgets: { id: number; budget: number }[]) {
 
 // ---------- Repeating transactions ----------
 
-/** The first monthly date after both the first transaction and today, so no past months get filled in. */
-export function firstRepeat(date: string, today: string) {
-  const day = Number(date.slice(8));
-  const from = date > today ? date : today;
-  const sameMonth = dayInMonth(from.slice(0, 7), day);
-  return sameMonth > from ? sameMonth : dayInMonth(shiftMonth(from.slice(0, 7), 1), day);
-}
-
 /** Saves a transaction and repeats it every month from then on. */
 export function saveRecurring(input: TransactionInput, today: string) {
   const { amount, categoryId, note, date } = input;
@@ -343,11 +296,6 @@ export function createBackup(): Backup {
     transactions: db.select().from(transactions).all(),
     recurring: db.select().from(recurring).all(),
   };
-}
-
-/** Throws when the text is not a valid Dompehku backup. */
-export function parseBackup(text: string): Backup {
-  return backupSchema.parse(JSON.parse(text));
 }
 
 /** Replaces all data. Any failure rolls back, so the old data stays. */

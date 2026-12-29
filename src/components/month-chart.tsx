@@ -2,9 +2,9 @@ import { Pressable, View } from 'react-native';
 
 import { GrowingBar } from '@/components/growing-bar';
 import { Text } from '@/components/text';
-import type { MonthTotal } from '@/db/queries';
 import { formatCompact, formatMonth, formatMonthShort, formatRupiah } from '@/lib/format';
 import { niceMax } from '@/lib/summary';
+import type { MonthTotal } from '@/server/queries';
 
 const HEIGHT = 180;
 
@@ -44,12 +44,12 @@ export function MonthChart({ months, selected, onSelect }: Props) {
               <Pressable
                 key={month}
                 accessibilityRole="button"
-                accessibilityState={{ selected: month === selected }}
+                aria-selected={month === selected}
                 accessibilityLabel={`${formatMonth(month)}, pemasukan ${formatRupiah(income)}, pengeluaran ${formatRupiah(expense)}`}
                 onPress={() => onSelect(month)}
                 className="flex-1 items-center gap-1">
                 <View
-                  className={`w-full flex-row items-end justify-center rounded-t-lg ${month === selected ? 'bg-line/40' : ''}`}
+                  className={`w-full flex-row items-end justify-center rounded-t-lg ${month === selected ? 'bg-wash' : ''}`}
                   style={{ height: HEIGHT, gap: 2 }}>
                   <GrowingBar axis="height" to={height(income)} className="w-3.5 rounded-t bg-gain-mark" />
                   <GrowingBar axis="height" to={height(expense)} className="w-3.5 rounded-t bg-loss-mark" />

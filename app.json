@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Dompehku",
+    "name": "Dimsaku",
     "slug": "dompehku",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -37,7 +37,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Dompehku memakai Face ID untuk membuka kunci aplikasi."
+          "faceIDPermission": "Dimsaku memakai Face ID untuk membuka kunci aplikasi."
         }
       ]
     ],
@@ -47,7 +47,11 @@
     },
     "platforms": [
       "ios",
-      "android"
-    ]
+      "android",
+      "web"
+    ],
+    "web": {
+      "output": "server"
+    }
   }
 }
