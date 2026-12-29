@@ -64,7 +64,8 @@ function AccountForm({ emails, onSaved }: { emails: string[]; onSaved: () => voi
   return (
     <Panel className="gap-3">
       <Text className="text-base text-muted">
-        Setiap akun punya catatan sendiri. Untuk mengganti password yang lupa, isi email yang sudah ada.
+        Setiap akun punya catatan sendiri, dikunci dengan kata kunci yang hanya diketahui orangnya. Untuk
+        mengganti password masuk yang lupa, isi email yang sudah ada.
       </Text>
       <TextInput
         accessibilityLabel="Email akun"

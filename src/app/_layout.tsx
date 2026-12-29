@@ -11,6 +11,7 @@ import { View } from 'react-native';
 import { Intro } from '@/components/intro';
 import { LoadError } from '@/components/loaded';
 import { Login } from '@/components/login';
+import { VaultGate } from '@/components/vault-gate';
 import { useWide } from '@/hooks/use-wide';
 import { authClient } from '@/lib/auth-client';
 import colors from '@/lib/colors';
@@ -20,7 +21,7 @@ import { headerOptions } from '@/lib/header';
 export const unstable_settings = { anchor: '(tabs)' };
 
 /**
- * The first thing that runs: load the fonts, play the intro, and ask for a login.
+ * The first thing that runs: load the fonts, play the intro, and ask for a login and the passphrase.
  *
  * Screens listed here cover the whole window, without the tab bar. The tabs are in (tabs)/_layout.tsx.
  */
@@ -51,21 +52,23 @@ function App() {
   }
   if (!session) return <Login />;
   return (
-    <Stack
-      screenOptions={{
-        ...headerOptions,
-        headerBackTitle: 'Kembali',
-        headerTitleAlign: wide ? 'center' : 'left',
-        contentStyle: { backgroundColor: colors.screen },
-      }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="transaction" options={{ title: 'Transaksi' }} />
-      <Stack.Screen name="budget" options={{ title: 'Anggaran bulanan' }} />
-      <Stack.Screen name="recurring" options={{ title: 'Transaksi berulang' }} />
-      <Stack.Screen name="categories" options={{ title: 'Kategori' }} />
-      <Stack.Screen name="category" options={{ title: 'Ubah kategori' }} />
-      <Stack.Screen name="accounts" options={{ title: 'Akun' }} />
-      <Stack.Screen name="about" options={{ title: 'Tentang' }} />
-    </Stack>
+    <VaultGate key={session.user.id} userId={session.user.id}>
+      <Stack
+        screenOptions={{
+          ...headerOptions,
+          headerBackTitle: 'Kembali',
+          headerTitleAlign: wide ? 'center' : 'left',
+          contentStyle: { backgroundColor: colors.screen },
+        }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="transaction" options={{ title: 'Transaksi' }} />
+        <Stack.Screen name="budget" options={{ title: 'Anggaran bulanan' }} />
+        <Stack.Screen name="recurring" options={{ title: 'Transaksi berulang' }} />
+        <Stack.Screen name="categories" options={{ title: 'Kategori' }} />
+        <Stack.Screen name="category" options={{ title: 'Ubah kategori' }} />
+        <Stack.Screen name="accounts" options={{ title: 'Akun' }} />
+        <Stack.Screen name="about" options={{ title: 'Tentang' }} />
+      </Stack>
+    </VaultGate>
   );
 }

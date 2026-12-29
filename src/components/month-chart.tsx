@@ -4,7 +4,7 @@ import { GrowingBar } from '@/components/growing-bar';
 import { Text } from '@/components/text';
 import { formatCompact, formatMonth, formatMonthShort, formatRupiah } from '@/lib/format';
 import { niceMax } from '@/lib/summary';
-import type { MonthTotal } from '@/server/queries';
+import type { MonthTotal } from '@/lib/records';
 
 const HEIGHT = 180;
 

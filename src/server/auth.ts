@@ -3,7 +3,6 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { createAuthMiddleware } from 'better-auth/api';
 
 import { db } from './db';
-import { addDefaultCategories } from './queries';
 import * as schema from './schema';
 
 // Vercel fills this in by itself. On a laptop the address comes from BETTER_AUTH_URL in .env.
@@ -30,9 +29,6 @@ export const auth = betterAuth({
       if (String(ctx.body?.email).toLowerCase() !== email || ctx.body?.password !== password) return;
       await savePassword(email, password);
     }),
-  },
-  databaseHooks: {
-    user: { create: { after: (user) => addDefaultCategories(user.id) } },
   },
 });
 

@@ -21,7 +21,9 @@ Untuk mengerjakan Dimsaku sendiri, tanpa bantuan AI. Penjelasan cara kerja koden
 | Halaman masuk | `src/components/login.tsx` |
 | Tampilan saat memuat dan saat gagal | `src/components/loaded.tsx` |
 | Nama pembuat dan daftar teknologi | `src/app/about.tsx`, dan nama di `src/components/intro.tsx` |
-| Ambil atau simpan data | `src/server/queries.ts`, lalu `src/server/actions.ts` |
+| Ambil atau ubah catatan, dan perhitungannya | `src/lib/records.ts` |
+| Layar kata kunci | `src/components/vault-gate.tsx` |
+| Akun | `src/server/accounts.ts`, lalu `src/server/actions.ts` |
 | Aturan isian | `src/lib/rules.ts` |
 | Tabel database | `src/server/schema.ts` |
 
@@ -108,43 +110,27 @@ const stop = (id: number) =>
   });
 ```
 
-### Menambah aksi di server
+### Menambah aksi
 
-1. Tulis query di `src/server/queries.ts`. Parameter pertamanya `userId`, dan `where`-nya harus menyaring dengan `userId`. Kalau lupa, data akun lain ikut terbaca.
-2. Tambahkan satu baris di `actions` di `src/server/actions.ts`: isi yang diterima, lalu query yang dijalankan.
-3. Tambahkan pemeriksaannya di test `accounts` di `src/server/queries.test.ts`.
+Aksi yang memakai catatan, misalnya transaksi atau kategori:
 
-### Menambah kolom, contoh lengkap
+1. Tambahkan fungsi di `recordActions` di `src/lib/records.ts`. Parameter pertamanya `records`, yang boleh langsung diubah. Penyimpanannya otomatis.
+2. Tambahkan test-nya di `src/lib/records.test.ts`.
+3. Panggil dari layar dengan `api('namaAksi', { ... })`.
 
-Contoh ini menambah isian "Tempat" di transaksi. Langkahnya sama untuk kolom lain.
+Aksi di server hanya untuk akun, karena server tidak bisa membaca catatan. Tambahkan di `src/server/actions.ts`. Setiap query harus disaring dengan `userId`. Kalau lupa, akun lain ikut tersentuh.
 
-1. **Tabel.** Di `src/server/schema.ts`, di dalam `transactions`. Kolom baru harus punya `default`, karena transaksi lama belum punya isinya.
+### Menambah isian, contoh lengkap
 
-   ```ts
-   place: text().notNull().default(''),
-   ```
+Contoh ini menambah isian "Tempat" di transaksi. Tidak perlu migrasi, karena database hanya menyimpan teks terkunci.
 
-2. **Migrasi.** Jalankan:
-
-   ```sh
-   npm run db:generate -- --name transaction_place
-   ```
-
-   Buka file `.sql` baru di `src/server/migrations/`. Isinya harus `ALTER TABLE ... ADD COLUMN ...`. Kalau ada `DROP`, berhenti dan periksa lagi, karena data bisa hilang. Hentikan server, lalu jalankan `npm run db:migrate`.
-
-3. **Aturan isian.** Di `transactionInput` di `src/lib/rules.ts`. Pakai `.optional()` supaya file cadangan lama tetap bisa diimpor.
+1. **Aturan isian.** Di `transactionInput` di `src/lib/rules.ts`. Harus `.optional()`, karena transaksi dan file cadangan yang lama belum punya isinya.
 
    ```ts
    place: z.string().trim().max(50, 'Tempat maksimal 50 karakter').optional(),
    ```
 
-4. **Pengambilan data.** Di `src/server/queries.ts`, tambahkan baris ini di `findTransactions` (untuk daftar) dan di `getTransaction` (untuk form ubah):
-
-   ```ts
-   place: transactions.place,
-   ```
-
-5. **Form.** Di `src/app/transaction.tsx`, tambahkan nilai awal di `defaultValues`:
+2. **Form.** Di `src/app/transaction.tsx`, tambahkan nilai awal di `defaultValues`:
 
    ```ts
    place: existing?.place ?? '',
@@ -152,30 +138,26 @@ Contoh ini menambah isian "Tempat" di transaksi. Langkahnya sama untuk kolom lai
 
    Lalu salin blok `Controller` milik catatan dan ganti `name="note"` menjadi `name="place"`. Ganti juga label dan `maxLength`-nya.
 
-6. **Tampilan.** Di `src/app/(tabs)/history.tsx`:
+3. **Tampilan.** Di `src/app/(tabs)/history.tsx`:
 
    ```tsx
    detail={[item.note, item.place].filter(Boolean).join(' · ')}
    ```
 
-7. **Test.** Di `src/server/queries.test.ts`:
+4. **Test.** Di `src/lib/records.test.ts`:
 
    ```ts
-   test('keeps the place of a transaction', async () => {
-     await q.saveTransaction(ANI, {
-       amount: 1_000,
-       categoryId: await category(ANI, 'Makan'),
-       date: '2026-10-05',
-       note: '',
-       place: 'Kantin',
-     });
-     expect((await q.findTransactions(ANI, { month: '2026-10' })).items).toMatchObject([{ place: 'Kantin' }]);
+   test('keeps the place of a transaction', () => {
+     const values = { amount: 1_000, categoryId: category('Makan'), date: '2026-10-05', note: '', place: 'Kantin' };
+     act.saveTransaction(records, { values });
+     const { items } = act.history(records, { month: '2026-10', today: '2026-10-05' });
+     expect(items).toMatchObject([{ place: 'Kantin' }]);
    });
    ```
 
-8. Jalankan `npm run check`, lalu coba di browser.
+5. Jalankan `npm run check`, lalu coba di browser.
 
-Ekspor dan impor ikut otomatis. Transaksi berulang tidak: ia punya tabel sendiri (`recurring`), jadi "Tempat" hanya tersimpan di transaksi pertamanya.
+Ekspor dan impor ikut otomatis. Transaksi berulang yang dicatat bulan berikutnya tidak: tambahkan juga di `addDueRecurring` kalau perlu.
 
 ### Memasang library
 
@@ -187,7 +169,7 @@ Jangan pakai `npm install`, karena versinya bisa tidak cocok dengan Expo SDK. Ba
 
 ## Aturan supaya kode tetap rapi
 
-- Layar tidak menulis SQL. Tambahkan aksi di server, lalu panggil dengan `api`.
+- Layar tidak menghitung sendiri. Tambahkan aksi di `records.ts`, lalu panggil dengan `api`.
 - Kode yang dipakai di dua layar dipindahkan ke `src/components/`. Kalau hanya dipakai di satu layar, biarkan di file layarnya.
 - Perhitungan ditaruh di `src/lib/` dan diberi test.
 - Pakai `Text` dari `@/components/text`, bukan dari `react-native`. Kalau tidak, font-nya berbeda.
@@ -199,6 +181,7 @@ Jangan pakai `npm install`, karena versinya bisa tidak cocok dengan Expo SDK. Ba
 - **Jangan mengubah atau menghapus file `.sql` di `src/server/migrations/` yang sudah pernah jalan di Neon.** Buat migrasi baru. Kalau diubah, database online tidak ikut berubah.
 - **Jangan menulis password atau alamat database di kode.** Tempatnya di `.env`, yang tidak ikut ke git.
 - **Jangan memakai `Alert` dari React Native.** Di browser tidak muncul. Pakai `ask` atau `tell` dari `@/lib/dialog`.
+- **Jangan mengirim catatan yang belum dikunci ke server**, dan jangan menulis isinya di log server.
 - **Jangan menyimpan uang sebagai pecahan.** Selalu rupiah bulat.
 - **Jangan memakai `toISOString()` untuk tanggal.** Pakai `today()` atau `toDateString()`. Kalau tidak, transaksi sebelum jam 7 pagi WIB tercatat di hari sebelumnya.
 - **Jangan merangkai nama kelas Tailwind** seperti `` `bg-${warna}` ``. Tulis nama lengkapnya.

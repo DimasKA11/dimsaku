@@ -10,6 +10,7 @@ import {
   text,
   timestamp,
   unique,
+  uuid,
 } from 'drizzle-orm/pg-core';
 
 /**
@@ -97,6 +98,25 @@ export const rateLimit = pgTable('rateLimit', {
 });
 
 // ---------- Money ----------
+
+/**
+ * All money data of one account, locked on the user's device before it gets here.
+ * Nobody with access to this database can read it. See src/lib/vault.ts.
+ */
+export const vault = pgTable('vault', {
+  userId: text()
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  // New after every save, so a device with older records cannot overwrite newer ones.
+  version: uuid().notNull().defaultRandom(),
+  // The key to the data, locked with the passphrase and with the recovery code.
+  keys: text().notNull(),
+  data: text().notNull(),
+});
+
+// The three tables below are from before the vault and are readable. An account's rows are deleted when
+// it makes its vault. Remove the tables, and getOldRecords, once no account has rows here anymore.
+//
 // Every row has an owner. A transaction points to its category by owner and id together,
 // so the database itself refuses a category that belongs to someone else.
 
@@ -104,7 +124,7 @@ const id = integer().primaryKey().generatedAlwaysAsIdentity();
 /** Whole rupiah. A plain integer stops at 2 billion. */
 const rupiah = () => bigint({ mode: 'number' });
 
-/** What money is spent on or comes from. A new account gets the ones in addDefaultCategories. */
+/** What money is spent on or comes from. */
 export const categories = pgTable(
   'categories',
   {

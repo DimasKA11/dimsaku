@@ -6,16 +6,19 @@ Dokumen ini untuk versi online di cabang `online`. Versi Android dengan SQLite d
 
 ## Gambaran besar
 
-Layar meminta data ke server lewat satu alamat, dan hanya server yang membuka database.
+Catatan keuangan dihitung di perangkat. Server hanya menyimpannya dalam keadaan terkunci, dan tidak punya kuncinya.
 
 ```
 Layar (src/app)
   ├─ useApi dan useAction (src/hooks)    memuat data, menjalankan tombol
-  │    └─ api() (src/lib/api.ts)         POST /api/data { action, input }
-  │         └─ src/app/api/data+api.ts       menolak yang belum login, mengambil id akun dari sesi
-  │              └─ src/server/actions.ts        daftar semua aksi, memeriksa isi permintaan
-  │                   └─ src/server/queries.ts       semua SQL, selalu disaring dengan id akun
-  │                        └─ src/server/db.ts          Neon kalau DATABASE_URL diisi, selain itu PGlite
+  │    └─ api() (src/lib/api.ts)         satu-satunya cara layar mengambil dan mengubah data
+  │         ├─ src/lib/records.ts            catatan: saldo, pencarian, kategori. Berjalan di perangkat
+  │         │    └─ src/lib/vault.ts             membuka dan mengunci catatan, memakai src/lib/crypto.ts
+  │         └─ src/lib/request.ts            POST /api/data { action, input }
+  │              └─ src/app/api/data+api.ts       menolak yang belum login, mengambil id akun dari sesi
+  │                   └─ src/server/actions.ts        daftar aksi server, memeriksa isi permintaan
+  │                        └─ src/server/vaults.ts        menyimpan catatan yang terkunci
+  │                             └─ src/server/db.ts           Neon kalau DATABASE_URL diisi, selain itu PGlite
   ├─ Komponen (src/components)           bagian tampilan yang dipakai ulang
   └─ Logika (src/lib)                    aturan isian, format, perhitungan, warna
 ```
@@ -36,9 +39,33 @@ Aturan yang dijaga:
 - **Percobaan masuk dibatasi** 5 kali per menit saat online. Di laptop tidak dibatasi.
 - **Tabelnya** digambar di [erd.md](erd.md).
 - **Id akun tidak pernah diambil dari isi permintaan.** Kalau diambil dari sana, siapa pun bisa meminta data orang lain.
-- **Kategori milik akun lain ditolak oleh database**, lewat foreign key `(userId, categoryId)`. Jadi tetap aman kalau pemeriksaan di kode terlewat.
-- **Query baru** harus punya parameter `userId` dan ikut diperiksa di test `accounts` di `queries.test.ts`.
-- **Aturan isian** ada di `src/lib/rules.ts`, dipakai oleh form dan server.
+- **Query baru** harus punya parameter `userId` dan ikut diperiksa di test `accounts` di `server.test.ts`.
+- **Aturan isian** ada di `src/lib/rules.ts`, dipakai oleh form. Server tidak bisa memeriksa isi catatan, karena terkunci.
+
+## Catatan terkunci
+
+Semua catatan satu akun disimpan sebagai satu teks terkunci di tabel `vault`. Pemilik database, termasuk admin, hanya melihat teks acak.
+
+1. **Kunci data** adalah angka acak yang dibuat di perangkat. Catatan dikunci dengannya (AES-GCM 256).
+2. Kunci data itu sendiri dikunci dua kali: dengan **kata kunci** dan dengan **kode cadangan**. Keduanya diperlambat dengan PBKDF2, 600.000 putaran, supaya susah ditebak dari salinan database.
+3. Server menyimpan ketiga hasil kuncian itu. Kata kunci dan kode cadangan tidak pernah dikirim.
+4. Perangkat mengingat kunci data di IndexedDB dalam bentuk yang tidak bisa dibaca kembali. **Keluar** menghapusnya.
+
+`VaultGate` menahan semua layar sampai catatan terbuka. Kemungkinannya: akun baru membuat kata kunci, perangkat baru memasukkannya, dan yang lupa memakai kode cadangan untuk membuat kata kunci baru.
+
+**Membaca.** Setiap `api()` bertanya ke server apakah ada versi yang lebih baru. Kalau tidak ada, catatan di memori dipakai.
+
+**Menyimpan.** Seluruh catatan dikunci dan dikirim, lengkap dengan versi yang menjadi dasarnya. Kalau perangkat lain sudah menyimpan lebih dulu, server menolak. Aplikasi lalu mengambil versi terbaru dan mengulang perubahannya, jadi tidak ada yang tertimpa. Kalau perubahannya gagal di tengah, tidak ada yang dikirim.
+
+**Batasnya:**
+
+- Kata kunci dan kode cadangan sama-sama hilang berarti catatan tidak bisa dibuka lagi. Admin hanya bisa mengganti password masuk.
+- Yang masih terlihat di database: email, waktu masuk, dan ukuran catatan.
+- Orang yang memasang kode aplikasi bisa mengubahnya untuk mengambil kata kunci. Kunci ini melindungi isi database, bukan dari pembuat aplikasi yang berniat jahat.
+- Satu akun muat sekitar 30.000 transaksi, karena Vercel menolak kiriman di atas 4,5 MB.
+- Browser hanya mengizinkan penguncian di HTTPS dan `localhost`.
+
+**Catatan lama** yang belum terkunci diambil dengan `getOldRecords` saat kata kunci pertama kali dibuat. Server menyimpan versi terkuncinya dan menghapus yang lama dalam satu transaksi database. Kalau semua akun sudah pindah, tabel `categories`, `transactions`, dan `recurring` boleh dihapus.
 
 ## Saat aplikasi dibuka
 
@@ -48,7 +75,8 @@ Semuanya terjadi di `src/app/_layout.tsx`:
 2. `Intro` tampil sekitar 2 detik, atau sampai diketuk. Di belakangnya, sesi login diperiksa ke server.
 3. Tanpa sesi, `Login` yang tampil. Kalau server tidak bisa dihubungi, muncul pesan dan tombol **Coba lagi**.
    Hanya pengecekan pertama yang boleh mengosongkan layar. Sesi dicek ulang setiap kali jendela kembali aktif, dan isian yang belum disimpan tidak boleh hilang karenanya.
-4. Dengan sesi, `Stack` dari Expo Router menampilkan layar sesuai alamatnya.
+4. Dengan sesi, `VaultGate` membuka catatan, atau meminta kata kunci.
+5. Setelah terbuka, `Stack` dari Expo Router menampilkan layar sesuai alamatnya.
 
 Kalau sesi berakhir saat aplikasi dipakai, server menjawab 401. `api()` lalu meminta sesi diperiksa ulang, dan halaman login muncul sendiri.
 
@@ -70,19 +98,19 @@ Di layar selebar 1024 piksel atau lebih, `SideBar` menggantikan `TabBar`. Batasn
 1. Tombol **(+)** membuka `transaction.tsx`. Kalau alamatnya membawa `id`, layar yang sama dipakai untuk mengubah, dan data lama diminta dengan aksi `getTransaction`.
 2. React Hook Form menyimpan isi form. `AmountInput` membuang semua selain angka dan memberikan `number`.
 3. **Simpan** memeriksa isi form dengan skema Zod `transactionInput`. Kalau salah, pesannya tampil di bawah isian.
-4. Kalau benar, `onValid` mengirim aksi `saveTransaction`. Server memeriksa isinya sekali lagi dengan skema yang sama. Ada `id` berarti ubah, tanpa `id` berarti tambah.
+4. Kalau benar, `onValid` menjalankan aksi `saveTransaction`. Catatan dikunci, lalu dikirim ke server. Ada `id` berarti ubah, tanpa `id` berarti tambah.
 5. `router.back()` kembali ke layar sebelumnya. Hook `useApi` di layar itu memuat ulang datanya.
 6. Kalau gagal, muncul pesan dan isian form tetap ada, jadi bisa dicoba lagi.
 
 `useAction` menolak ketukan kedua selama ketukan pertama belum selesai, jadi satu transaksi tidak tersimpan dua kali. Penandanya memakai `useRef`, bukan state, karena dua ketukan cepat bisa masuk sebelum layar digambar ulang.
 
-Jenis transaksi tidak disimpan di tabel `transactions`. Jenisnya selalu mengikuti kategori, jadi keduanya tidak mungkin berbeda.
+Jenis transaksi tidak disimpan di transaksinya. Jenisnya selalu mengikuti kategori, jadi keduanya tidak mungkin berbeda.
 
 ## Alur: transaksi berulang
 
-1. Kalau **Ulangi tiap bulan** menyala, `saveRecurring` menyimpan transaksinya sekaligus satu aturan di tabel `recurring`.
+1. Kalau **Ulangi tiap bulan** menyala, `saveRecurring` menyimpan transaksinya sekaligus satu aturan di daftar `recurring`.
 2. `firstRepeat` menentukan tanggal berikutnya, selalu setelah hari ini. Tanggal yang sudah lewat tidak diisi mundur.
-3. Aksi `home`, `history`, dan `stats` menjalankan `addDueRecurring` di server sebelum mengambil data. Fungsi ini mencatat semua yang sudah jatuh tempo, termasuk bulan-bulan saat aplikasi tidak dibuka. `nextDate` maju dalam transaksi database yang sama, jadi tidak ada yang tercatat dua kali.
+3. Aksi `home`, `history`, dan `stats` menjalankan `addDueRecurring` sebelum mengambil data. Fungsi ini mencatat semua yang sudah jatuh tempo, termasuk bulan-bulan saat aplikasi tidak dibuka. `nextDate` ikut maju dalam penyimpanan yang sama, jadi tidak ada yang tercatat dua kali.
 
 Tanggal aslinya disimpan di `day`. Karena itu tanggal 31 menjadi 28 di bulan Februari, lalu kembali ke 31 di bulan Maret.
 
@@ -95,41 +123,32 @@ Tidak ada proses di latar belakang. Kalau aplikasi tidak dibuka, transaksinya ba
 | `schema.ts` | Bentuk tabel. Sumber untuk membuat migrasi |
 | `migrations/` | File SQL yang membuat dan mengubah tabel |
 | `db.ts` | Membuka database dan mengekspor `db` |
-| `queries.ts` | Semua query |
+| `vaults.ts` | Menyimpan dan mengambil catatan yang terkunci |
 | `actions.ts` | Aksi yang bisa diminta aplikasi, dengan isi permintaan yang diterima |
 | `auth.ts` | Login |
 | `accounts.ts` | Menambah akun dan mengganti password, khusus pemilik |
 
-Fungsi di `queries.ts`. Semuanya `async`, dan parameter pertamanya selalu `userId`, yang tidak ditulis di sini:
+## `src/lib/records.ts`
 
-| Fungsi | Kegunaan |
+Semua yang bisa dilakukan dengan catatan. Fungsinya bekerja pada daftar biasa di memori, dan parameter pertamanya selalu `records`. Kalau sebuah aksi mengubah isinya, `vault.ts` menyimpannya.
+
+| Aksi | Kegunaan |
 |---|---|
-| `getBalance()` | Saldo dari semua bulan |
-| `getBalanceHistory(lastDay, days)` | Saldo di akhir setiap hari, untuk garis di beranda. Transaksi setelah `lastDay` tidak dihitung |
-| `getMonthTotals(month)` | Total per kategori dalam sebulan, terbesar dulu. Kategori beranggaran ikut muncul walau totalnya 0 |
-| `getMonthHistory(lastMonth, count)` | Pemasukan dan pengeluaran beberapa bulan untuk grafik. Bulan kosong diisi 0 |
-| `findTransactions({ text, type, month })` | Isi tab Histori. Semua saringan boleh dikosongkan. `text` mencari di catatan, nama kategori, dan nominal yang persis sama. Tanpa `month`, daftarnya paling banyak 100 terbaru, tetapi jumlah dan totalnya mencakup semua hasil |
-| `getTransaction(id)` | Satu transaksi untuk form ubah |
-| `saveTransaction(input, id?)` | Tambah atau ubah |
-| `deleteTransaction(id)` | Hapus |
-| `listCategories()` | Semua kategori |
-| `addCategory(name, type)` | Tambah kategori dan mengembalikan `id`. Nama yang sudah ada dipakai lagi, besar kecil huruf diabaikan |
-| `renameCategory(id, name)` | Ganti nama. Mengembalikan `false` kalau nama sudah dipakai |
-| `countCategoryUse(id)` | Berapa transaksi dan transaksi berulang yang memakai kategori |
-| `deleteCategory(id, moveTo?)` | Memindahkan pemakainya ke `moveTo`, lalu menghapus. Tanpa `moveTo`, kategori yang masih dipakai tidak bisa dihapus |
-| `saveRecurring(input, today)` | Simpan transaksi dan aturan pengulangannya |
-| `listRecurring()` | Semua aturan pengulangan |
-| `deleteRecurring(id)` | Hentikan pengulangan. Transaksi yang sudah tercatat tetap ada |
-| `addDueRecurring(today)` | Catat semua yang sudah jatuh tempo |
-| `saveBudgets(budgets)` | Simpan anggaran. Nilai 0 menghapus batas |
-| `createBackup()` | Semua data dalam bentuk objek |
-| `restoreBackup(backup)` | Mengganti semua data |
-
-`restoreBackup` berjalan dalam satu transaksi database. Kalau satu baris gagal, semuanya dibatalkan dan data lama tetap ada.
+| `home` | Isi beranda: saldo, garis saldo 30 hari, total per kategori, dan 5 transaksi terakhir. Kategori beranggaran ikut muncul walau totalnya 0 |
+| `history` | Isi tab Histori. Semua saringan boleh dikosongkan. `text` mencari di catatan, nama kategori, dan nominal yang persis sama. Tanpa `month`, daftarnya paling banyak 100 terbaru, tetapi jumlah dan totalnya mencakup semua hasil |
+| `stats` | Pemasukan dan pengeluaran 6 bulan. Bulan kosong diisi 0 |
+| `getTransaction`, `saveTransaction`, `deleteTransaction` | Satu transaksi. Simpan dengan `id` berarti ubah |
+| `listRecurring`, `saveRecurring`, `deleteRecurring` | Aturan pengulangan. Menghapusnya tidak menghapus transaksi yang sudah tercatat |
+| `listCategories`, `countCategoryUse` | Kategori, dan berapa yang memakainya |
+| `addCategory` | Tambah kategori dan mengembalikan `id`. Nama yang sudah ada dipakai lagi, besar kecil huruf diabaikan |
+| `renameCategory` | Ganti nama. Mengembalikan `false` kalau nama sudah dipakai |
+| `deleteCategory` | Memindahkan pemakainya ke `moveTo`, lalu menghapus. Tanpa `moveTo`, kategori yang masih dipakai tidak bisa dihapus |
+| `saveBudgets` | Simpan anggaran. Nilai 0 menghapus batas |
+| `createBackup`, `restoreBackup` | Ekspor semua, dan mengganti semua. File yang rusak tidak mengubah apa pun |
 
 ## `src/lib`
 
-**`api.ts`** berisi `api(aksi, isi)`, satu-satunya cara layar meminta data. Nama aksi, isi, dan jawabannya diperiksa TypeScript dari `src/server/actions.ts`. Kalau gagal, ia melempar error dengan pesan yang siap ditampilkan.
+**`api.ts`** berisi `api(aksi, isi)`, satu-satunya cara layar meminta data. Aksi catatan ada di `records.ts` dan berjalan di perangkat. Aksi akun ada di `src/server/actions.ts` dan dikirim lewat `request.ts`. Nama, isi, dan jawabannya diperiksa TypeScript. Kalau gagal, ia melempar error dengan pesan yang siap ditampilkan.
 
 **`rules.ts`** berisi aturan isian (`transactionInput`), pemeriksaan file cadangan (`parseBackup`), dan `firstRepeat`, tanggal pengulangan pertama.
 
@@ -191,6 +210,7 @@ Pakai `today` atau `toDateString`, jangan `toISOString()`. `toISOString()` memak
 | `Toggle` | Sakelar dengan warna aplikasi |
 | `TabBar` | Navbar di bawah untuk HP |
 | `TransactionRow` | Satu baris transaksi, dipakai di beranda dan Histori |
+| `VaultGate` | Layar kata kunci: membuat, memasukkan, dan kode cadangan |
 | `Text` | Teks dengan font aplikasi. Pakai ini, bukan `Text` dari React Native |
 
 ## Tampilan
@@ -225,8 +245,8 @@ Temanya seperti aplikasi crypto: hijau, garis saldo seperti grafik harga, dan hu
 
 Test ada di samping file yang dites, dengan akhiran `.test.ts`. Ada dua kelompok, diatur di `package.json`:
 
-- `server` menguji query dan aksi dengan PGlite, yaitu Postgres sungguhan yang berjalan di laptop. Test `accounts` memastikan satu akun tidak bisa membaca atau mengubah data akun lain.
-- `app` menguji `src/lib`, ditambah sisa kode versi Android di `src/db`.
+- `server` menguji penguncian dan aksi server dengan PGlite, yaitu Postgres sungguhan yang berjalan di laptop. Termasuk: isi database tidak terbaca, dua perangkat menyimpan bersamaan, catatan lama pindah, dan satu akun tidak bisa menyentuh milik akun lain.
+- `app` menguji `src/lib`, termasuk semua perhitungan di `records.ts`, ditambah sisa kode versi Android di `src/db`.
 
 Layar belum punya test otomatis.
 

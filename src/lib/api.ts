@@ -1,39 +1,44 @@
 import type { z } from 'zod';
 
-import { authClient } from '@/lib/auth-client';
+import { recordActions, type Records } from '@/lib/records';
+import { request, type Answer } from '@/lib/request';
+import { withRecords } from '@/lib/vault';
 import type { Actions } from '@/server/actions';
 
-/** What an action answers with, for example Result<'home'>. */
-export type Result<Name extends keyof Actions> = Awaited<ReturnType<Actions[Name]['run']>>;
+type RecordActions = typeof recordActions;
+type Name = keyof RecordActions | keyof Actions;
 
-const TIMEOUT_MS = 30_000;
+type Input<N extends Name> = N extends keyof RecordActions
+  ? Parameters<RecordActions[N]> extends [Records, infer I]
+    ? I
+    : Record<string, never>
+  : N extends keyof Actions
+    ? z.input<Actions[N]['input']>
+    : never;
+
+/** What an action answers with, for example Result<'home'>. */
+export type Result<N extends Name> = N extends keyof RecordActions
+  ? ReturnType<RecordActions[N]>
+  : N extends keyof Actions
+    ? Answer<N>
+    : never;
 
 /**
- * Asks the server for something. All actions and what they accept are in src/server/actions.ts.
+ * The only way for a screen to get or change data.
+ * Money actions are in src/lib/records.ts and run on this device. Account actions are in
+ * src/server/actions.ts and run on the server.
  * Throws an Error with a message that can be shown to the user.
  *
  *   const categories = await api('listCategories', {});
  */
-export async function api<Name extends keyof Actions>(
-  action: Name,
-  input: z.input<Actions[Name]['input']>,
-): Promise<Result<Name>> {
-  let status: number;
-  let body: { result: Result<Name>; error?: string };
-  try {
-    const response = await fetch('/api/data', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action, input }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    status = response.status;
-    body = await response.json();
-  } catch {
-    throw new Error('Server tidak bisa dihubungi. Cek internet, lalu coba lagi.');
-  }
-  // The session ended, so check it again. The layout then shows the login screen.
-  if (status === 401) authClient.$store.notify('$sessionSignal');
-  if (body.error) throw new Error(body.error);
-  return body.result;
+export async function api<N extends Name>(action: N, input: Input<N>): Promise<Result<N>> {
+  const result = Object.hasOwn(recordActions, action)
+    ? withRecords((records) =>
+        (recordActions[action as keyof RecordActions] as (records: Records, input: unknown) => unknown)(
+          records,
+          input,
+        ),
+      )
+    : request(action as keyof Actions, input as never);
+  return result as Promise<Result<N>>;
 }

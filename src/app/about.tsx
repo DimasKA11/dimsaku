@@ -34,8 +34,7 @@ export default function AboutScreen() {
       <Panel className="gap-1">
         <Text className="font-heavy text-ink">Data kamu</Text>
         <Text className="text-base text-muted">
-          Catatanmu disimpan di server dan hanya bisa dibuka lewat akunmu. Karena itu isinya sama di semua
-          perangkat.
+          Catatanmu dikunci dengan kata kuncimu sebelum disimpan di server. Isinya sama di semua perangkat.
         </Text>
       </Panel>
       <Panel className="gap-3">

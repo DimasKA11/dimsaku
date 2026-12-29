@@ -15,7 +15,7 @@ import { currentMonth, formatDay, formatRupiah, today } from '@/lib/format';
 import { centered } from '@/lib/page';
 import { SEARCH_LIMIT } from '@/lib/rules';
 import { groupByDay } from '@/lib/summary';
-import type { CategoryType } from '@/server/queries';
+import type { CategoryType } from '@/lib/records';
 
 const TYPE_FILTERS = [
   { label: 'Semua', type: undefined },

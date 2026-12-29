@@ -16,6 +16,7 @@ import { ask } from '@/lib/dialog';
 import { today } from '@/lib/format';
 import { page } from '@/lib/page';
 import { parseBackup, type Backup } from '@/lib/rules';
+import { signOut } from '@/lib/sign-out';
 import { getTheme, setTheme, type Theme } from '@/lib/theme';
 
 const themes: [Theme, string][] = [
@@ -54,11 +55,6 @@ async function importData() {
   if (!sure) return;
   await api('restoreBackup', backup);
   router.navigate('/');
-}
-
-async function signOut() {
-  const { error } = await authClient.signOut();
-  if (error) throw new Error('Cek internet, lalu coba lagi.');
 }
 
 /** Tab "Pengaturan": links to other screens, the theme, export, import, and signing out. */

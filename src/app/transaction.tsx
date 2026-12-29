@@ -21,7 +21,7 @@ import { ask } from '@/lib/dialog';
 import { formatDate, today } from '@/lib/format';
 import { page } from '@/lib/page';
 import { firstRepeat, transactionInput, type TransactionInput } from '@/lib/rules';
-import type { CategoryType } from '@/server/queries';
+import type { CategoryType } from '@/lib/records';
 
 /** The form to add a transaction, or to edit one when the address has an id (/transaction?id=3). */
 export default function TransactionScreen() {

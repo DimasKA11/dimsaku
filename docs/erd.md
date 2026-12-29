@@ -6,11 +6,7 @@ Sumbernya `src/server/schema.ts`. Kalau tabel di sana berubah, perbarui juga dia
 erDiagram
   user ||--o{ session : "login di"
   user ||--o{ account : "punya password"
-  user ||--o{ categories : memiliki
-  user ||--o{ transactions : memiliki
-  user ||--o{ recurring : memiliki
-  categories ||--o{ transactions : mengelompokkan
-  categories ||--o{ recurring : mengelompokkan
+  user ||--o| vault : "catatan terkunci"
 
   user {
     text id PK
@@ -40,41 +36,23 @@ erDiagram
     timestamptz createdAt
     timestamptz updatedAt
   }
-  categories {
-    integer id PK
-    text userId FK
-    text name
-    text type "income atau expense"
-    bigint budget "batas per bulan, boleh kosong"
-  }
-  transactions {
-    integer id PK
-    text userId FK
-    integer categoryId FK
-    bigint amount "rupiah, lebih dari 0"
-    text date "YYYY-MM-DD"
-    text note
-  }
-  recurring {
-    integer id PK
-    text userId FK
-    integer categoryId FK
-    bigint amount "rupiah, lebih dari 0"
-    text note
-    integer day "tanggal dalam bulan"
-    text nextDate "pencatatan berikutnya"
+  vault {
+    text userId PK, FK
+    uuid version "baru setiap kali disimpan"
+    text keys "kunci data, terkunci"
+    text data "semua catatan, terkunci"
   }
 ```
 
 ## Aturan yang dijaga database
 
 - Menghapus `user` ikut menghapus semua miliknya.
-- `transactions` dan `recurring` menunjuk kategori lewat pasangan `(userId, categoryId)`, jadi kategori milik akun lain ditolak.
-- Kategori yang masih dipakai tidak bisa dihapus.
-- Nama kategori unik untuk setiap akun dan jenis.
-- Jenis transaksi tidak disimpan di `transactions`, karena selalu mengikuti kategorinya.
+- Satu akun punya paling banyak satu `vault`.
+- Catatan hanya bisa disimpan di atas versi terbaru, jadi perangkat dengan versi lama tidak menimpa yang baru.
 
 ## Yang tidak ada di diagram
 
+- Isi `data`: kategori, transaksi, dan transaksi berulang. Bentuknya ada di `Records` di `src/lib/records.ts`. Cara kuncinya ada di [kode.md](kode.md#catatan-terkunci).
+- `categories`, `transactions`, dan `recurring` adalah tabel dari sebelum ada kunci. Isinya terhapus saat akunnya membuat kata kunci, dan tabelnya boleh dihapus setelah semua akun pindah.
 - `rateLimit` menghitung percobaan masuk, dan `verification` dibutuhkan Better Auth. Keduanya tidak terhubung ke tabel lain.
 - `account` juga punya kolom untuk login lewat layanan lain seperti Google (`accessToken`, `refreshToken`, dan sejenisnya). Kolom itu kosong selama login memakai password.

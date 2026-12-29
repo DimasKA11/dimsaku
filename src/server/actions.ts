@@ -1,29 +1,23 @@
 import { z } from 'zod';
 
-import { accountInput, backupSchema, categoryType, transactionInput } from '@/lib/rules';
+import { accountInput } from '@/lib/rules';
 
 import * as accounts from './accounts';
-import * as q from './queries';
+import * as vaults from './vaults';
 
 /**
  * Everything the app can ask the server for. The app sends { action, input } to /api/data.
+ * The money itself is not here: the server only stores it locked. See src/lib/records.ts for that.
  *
- * To add one: write the query in queries.ts, then add a line here with what input it accepts.
+ * To add one: write the query, then add a line here with what input it accepts.
  * `userId` comes from the login session, never from the request.
  */
 
-const id = z.int().positive();
-const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
-const name = z.string().trim().min(1).max(30);
 const none = z.object({});
-
-/** The date where the user is. The server's own date can be a day off, but not more. */
-const today = z.iso
-  .date()
-  .refine(
-    (value) => Math.abs(Date.parse(value) - Date.now()) < 2 * 86_400_000,
-    'Tanggal di perangkat ini salah',
-  );
+const version = z.uuid();
+const keys = z.string().min(1).max(2_000);
+/** Vercel refuses requests over 4.5 MB. */
+const data = z.string().min(1).max(4_000_000, 'Catatan terlalu besar untuk disimpan');
 
 const action = <Input extends z.ZodType, Output>(
   input: Input,
@@ -32,66 +26,23 @@ const action = <Input extends z.ZodType, Output>(
 ) => ({ input, run, ownerOnly });
 
 export const actions = {
-  // Tabs. Repeats that are due get recorded first, so the numbers always include them.
-  home: action(z.object({ month, today }), async (userId, { month, today }) => {
-    await q.addDueRecurring(userId, today);
-    const [balance, history, totals, { items }] = await Promise.all([
-      q.getBalance(userId),
-      q.getBalanceHistory(userId, today),
-      q.getMonthTotals(userId, month),
-      q.findTransactions(userId, { month }),
-    ]);
-    return { balance, history, totals, recent: items.slice(0, 5) };
-  }),
-  history: action(
-    z.object({
-      today,
-      text: z.string().max(200).optional(),
-      type: categoryType.optional(),
-      month: month.optional(),
-    }),
-    async (userId, { today, ...filter }) => {
-      await q.addDueRecurring(userId, today);
-      return q.findTransactions(userId, filter);
-    },
+  // Locked records
+  getVault: action(z.object({ known: version.optional() }), (userId, { known }) =>
+    vaults.getVault(userId, known),
   ),
-  stats: action(z.object({ lastMonth: month, today }), async (userId, { lastMonth, today }) => {
-    await q.addDueRecurring(userId, today);
-    return q.getMonthHistory(userId, lastMonth);
-  }),
-
-  // Transactions
-  getTransaction: action(z.object({ id }), (userId, { id }) => q.getTransaction(userId, id)),
-  saveTransaction: action(
-    z.object({ id: id.optional(), values: transactionInput }),
-    (userId, { id, values }) => q.saveTransaction(userId, values, id),
+  saveVault: action(z.object({ version, data }), (userId, { version, data }) =>
+    vaults.saveVault(userId, version, data),
   ),
-  deleteTransaction: action(z.object({ id }), (userId, { id }) => q.deleteTransaction(userId, id)),
-
-  // Repeating transactions
-  listRecurring: action(none, q.listRecurring),
-  saveRecurring: action(z.object({ values: transactionInput, today }), (userId, { values, today }) =>
-    q.saveRecurring(userId, values, today),
+  saveKeys: action(z.object({ version, keys }), (userId, { version, keys }) =>
+    vaults.saveKeys(userId, version, keys),
   ),
-  deleteRecurring: action(z.object({ id }), (userId, { id }) => q.deleteRecurring(userId, id)),
-
-  // Categories and budgets
-  listCategories: action(none, async (userId) => q.listCategories(userId)),
-  addCategory: action(z.object({ name, type: categoryType }), (userId, { name, type }) =>
-    q.addCategory(userId, name, type),
+  getOldRecords: action(none, (userId) => vaults.getOldRecords(userId)),
+  createVault: action(
+    z.object({ userId: z.string(), keys, data }),
+    // Signing in as someone else in another tab changes the session, and this would lock the wrong account.
+    async (userId, input) =>
+      input.userId === userId ? vaults.createVault(userId, input.keys, input.data) : null,
   ),
-  renameCategory: action(z.object({ id, name }), (userId, { id, name }) =>
-    q.renameCategory(userId, id, name),
-  ),
-  countCategoryUse: action(z.object({ id }), (userId, { id }) => q.countCategoryUse(userId, id)),
-  deleteCategory: action(z.object({ id, moveTo: id.optional() }), (userId, { id, moveTo }) =>
-    q.deleteCategory(userId, id, moveTo),
-  ),
-  saveBudgets: action(z.array(z.object({ id, budget: z.int().min(0).max(999_999_999_999) })), q.saveBudgets),
-
-  // Backup
-  createBackup: action(none, (userId) => q.createBackup(userId)),
-  restoreBackup: action(backupSchema, q.restoreBackup),
 
   // Accounts
   isOwner: action(none, (userId) => accounts.isOwner(userId)),
