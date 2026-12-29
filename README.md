@@ -17,7 +17,7 @@ Ini versi online di cabang `online`, masih dibuat dan belum dipasang di internet
 - Kategori bawaan dan buatan sendiri, bisa diganti nama dan dihapus
 - Saldo dengan grafik 30 hari terakhir, ringkasan bulanan, dan grafik 6 bulan
 - Anggaran bulanan per kategori dengan peringatan
-- Login dengan email dan password
+- Login dengan email dan password. Pemilik bisa menambah akun, dan setiap akun punya catatan sendiri
 - Tema terang, gelap, atau ikut sistem
 - Tampilan HP dengan menu di bawah, dan tampilan PC dengan menu di kiri
 - Bisa dipasang di layar utama HP atau PC seperti aplikasi biasa (PWA)
@@ -80,6 +80,7 @@ src/app/          Layar. Setiap file adalah satu halaman.
   recurring.tsx     Transaksi berulang
   categories.tsx    Daftar kategori
   category.tsx      Ganti nama dan hapus kategori
+  accounts.tsx      Tambah akun dan ganti password, khusus pemilik
   about.tsx         Pembuat dan teknologi
 src/server/       Tabel, semua SQL, aksi API, dan login. Hanya berjalan di server.
 src/components/   Komponen yang dipakai layar
@@ -118,7 +119,7 @@ File JSON berisi `app`, `version`, `categories`, `transactions`, dan `recurring`
 
 ## Belum ada
 
-Pemasangan di layar utama HP (PWA), mencatat tanpa internet, akun lebih dari satu, mengubah transaksi berulang, beberapa dompet, dan mode terang. Kunci aplikasi dan pengingat harian hanya ada di versi Android.
+Mencatat tanpa internet, menghapus akun, mengganti password sendiri, mengubah transaksi berulang, dan beberapa dompet. Kunci aplikasi dan pengingat harian hanya ada di versi Android.
 
 ## Pembuat
 

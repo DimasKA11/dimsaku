@@ -10,9 +10,10 @@ import * as schema from './schema';
 const onlineHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
 /**
- * Login with email and password. Nobody can sign up.
+ * Login with email and password, checked against the database. Nobody can sign up.
  *
- * shortcut: there is one account, set in .env, until an admin panel can create accounts.
+ * The owner's account comes from LOGIN_EMAIL and LOGIN_PASSWORD, because an empty database has nobody
+ * who could add accounts. The owner adds the others in the app, see accounts.ts.
  */
 export const auth = betterAuth({
   baseURL: onlineHost ? `https://${onlineHost}` : undefined,
@@ -21,30 +22,38 @@ export const auth = betterAuth({
   // Counted in the database, because online the server's memory is not shared or kept.
   rateLimit: { storage: 'database', customRules: { '/sign-in/email': { window: 60, max: 5 } } },
   hooks: {
-    // Creates the account from .env at its first login, and follows a changed password.
+    // Creates the owner's account at its first login, and follows a changed password.
     before: createAuthMiddleware(async (ctx) => {
       const email = process.env.LOGIN_EMAIL?.toLowerCase();
       const password = process.env.LOGIN_PASSWORD;
       if (ctx.path !== '/sign-in/email' || !email || !password) return;
       if (String(ctx.body?.email).toLowerCase() !== email || ctx.body?.password !== password) return;
-
-      const { internalAdapter, password: hasher } = ctx.context;
-      const hash = await hasher.hash(password);
-      const existing = await internalAdapter.findUserByEmail(email);
-      if (existing) return internalAdapter.updatePassword(existing.user.id, hash);
-      const user = await internalAdapter.createUser(
-        { email, name: email.split('@')[0], emailVerified: true },
-        { method: 'admin' },
-      );
-      await internalAdapter.linkAccount({
-        userId: user.id,
-        accountId: user.id,
-        providerId: 'credential',
-        password: hash,
-      });
+      await savePassword(email, password);
     }),
   },
   databaseHooks: {
     user: { create: { after: (user) => addDefaultCategories(user.id) } },
   },
 });
+
+/** Sets the password of an account, and creates the account if there is none. Returns its id. */
+export async function savePassword(email: string, password: string): Promise<string> {
+  const { internalAdapter, password: hasher } = await auth.$context;
+  const hash = await hasher.hash(password);
+  const found = await internalAdapter.findUserByEmail(email, { includeAccounts: true });
+  const user =
+    found?.user ??
+    (await internalAdapter.createUser(
+      { email, name: email.split('@')[0], emailVerified: true },
+      { method: 'admin' },
+    ));
+  if (found?.accounts.length) await internalAdapter.updatePassword(user.id, hash);
+  else
+    await internalAdapter.linkAccount({
+      userId: user.id,
+      accountId: user.id,
+      providerId: 'credential',
+      password: hash,
+    });
+  return user.id;
+}

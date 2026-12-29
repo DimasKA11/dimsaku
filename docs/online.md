@@ -7,7 +7,7 @@ Jangan pernah mengirim password, isi `.env`, atau alamat database ke siapa pun, 
 ## Sekali di awal
 
 1. Buat akun di https://vercel.com dengan paket **Hobby**.
-2. Impor repo `dompehku` dari GitHub sebagai proyek baru bernama `dimsaku`. Vercel langsung memasang cabang `main`. Itu versi Android, jadi abaikan kalau gagal.
+2. Impor repo `dimsaku` dari GitHub sebagai proyek baru bernama `dimsaku`. Vercel langsung memasang cabang `main`. Itu versi Android, jadi abaikan kalau gagal.
 3. Buka **Settings**, **Environments**, **Production**, **Branch Tracking**. Ganti cabangnya ke `online`, lalu **Save**.
 4. Buka **Storage**, dan tambahkan **Neon**:
    - Region: **Singapore**
@@ -22,7 +22,7 @@ Jangan pernah mengirim password, isi `.env`, atau alamat database ke siapa pun, 
    | Nama | Isi |
    |---|---|
    | `BETTER_AUTH_SECRET` | Teks acak yang panjang, minimal 32 huruf |
-   | `LOGIN_EMAIL` | Email untuk masuk |
+   | `LOGIN_EMAIL` | Email pemilik. Akun lain ditambahkan di aplikasi, lewat **Pengaturan**, **Tambah akun** |
    | `LOGIN_PASSWORD` | Password baru yang panjang. Jangan pakai yang sama dengan di laptop |
 
    Perintah PowerShell ini membuat teks acak dan langsung menyalinnya, tanpa menampilkannya:

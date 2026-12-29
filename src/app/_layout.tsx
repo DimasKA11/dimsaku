@@ -64,6 +64,7 @@ function App() {
       <Stack.Screen name="recurring" options={{ title: 'Transaksi berulang' }} />
       <Stack.Screen name="categories" options={{ title: 'Kategori' }} />
       <Stack.Screen name="category" options={{ title: 'Ubah kategori' }} />
+      <Stack.Screen name="accounts" options={{ title: 'Akun' }} />
       <Stack.Screen name="about" options={{ title: 'Tentang' }} />
     </Stack>
   );

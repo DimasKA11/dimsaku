@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
-import { backupSchema, categoryType, transactionInput } from '@/lib/rules';
+import { accountInput, backupSchema, categoryType, transactionInput } from '@/lib/rules';
 
+import * as accounts from './accounts';
 import * as q from './queries';
 
 /**
@@ -27,7 +28,8 @@ const today = z.iso
 const action = <Input extends z.ZodType, Output>(
   input: Input,
   run: (userId: string, input: z.output<Input>) => Promise<Output>,
-) => ({ input, run });
+  ownerOnly = false,
+) => ({ input, run, ownerOnly });
 
 export const actions = {
   // Tabs. Repeats that are due get recorded first, so the numbers always include them.
@@ -90,6 +92,18 @@ export const actions = {
   // Backup
   createBackup: action(none, (userId) => q.createBackup(userId)),
   restoreBackup: action(backupSchema, q.restoreBackup),
+
+  // Accounts
+  isOwner: action(none, (userId) => accounts.isOwner(userId)),
+  listAccounts: action(none, async () => accounts.listAccounts(), true),
+  saveAccount: action(
+    accountInput.refine(
+      ({ email }) => !accounts.isOwnerEmail(email),
+      'Password pemilik diganti lewat LOGIN_PASSWORD di Vercel',
+    ),
+    (_, input) => accounts.saveAccount(input),
+    true,
+  ),
 };
 
 export type Actions = typeof actions;
@@ -103,10 +117,12 @@ const request = z.object({
 export async function runAction(userId: string, body: unknown) {
   const parsed = request.safeParse(body);
   if (!parsed.success) return Response.json({ error: 'Permintaan tidak dikenal' }, { status: 400 });
-  const { input, run } = actions[parsed.data.action as keyof Actions];
+  const { input, run, ownerOnly } = actions[parsed.data.action as keyof Actions];
   const checked = input.safeParse(parsed.data.input);
   if (!checked.success) return Response.json({ error: checked.error.issues[0].message }, { status: 400 });
   try {
+    if (ownerOnly && !(await accounts.isOwner(userId)))
+      return Response.json({ error: 'Hanya pemilik yang bisa mengatur akun' }, { status: 403 });
     const result = await (run as (userId: string, input: unknown) => Promise<unknown>)(userId, checked.data);
     return Response.json({ result: result ?? null });
   } catch (error) {

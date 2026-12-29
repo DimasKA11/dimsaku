@@ -30,7 +30,9 @@ Aturan yang dijaga:
 ## Server dan login
 
 - **Login** ada di `src/server/auth.ts` (Better Auth, email dan password). Alamatnya `/api/auth/...`. Halamannya `src/components/login.tsx`.
-- **Akunnya baru satu**, dari `LOGIN_EMAIL` dan `LOGIN_PASSWORD` di `.env`, dan dibuat saat pertama kali masuk. Tidak ada pendaftaran. Lupa password berarti ganti isi `.env`, lalu masuk dengan yang baru.
+- **Password dicek ke database**, tersimpan dalam bentuk hash. Tidak ada pendaftaran.
+- **Akun pemilik** dari `LOGIN_EMAIL` dan `LOGIN_PASSWORD` di `.env`, dibuat saat pertama kali masuk, karena database yang kosong belum punya siapa pun yang bisa menambah akun. Kalau lupa passwordnya, ganti isi `.env`, lalu masuk dengan yang baru.
+- **Akun lain** ditambahkan pemilik di **Pengaturan**, **Tambah akun**. Password yang lupa diganti di sana juga. Aksinya ditandai `ownerOnly` di `actions.ts`, jadi akun lain ditolak server walau alamatnya dibuka langsung.
 - **Percobaan masuk dibatasi** 5 kali per menit saat online. Di laptop tidak dibatasi.
 - **Tabelnya** digambar di [erd.md](erd.md).
 - **Id akun tidak pernah diambil dari isi permintaan.** Kalau diambil dari sana, siapa pun bisa meminta data orang lain.
@@ -96,6 +98,7 @@ Tidak ada proses di latar belakang. Kalau aplikasi tidak dibuka, transaksinya ba
 | `queries.ts` | Semua query |
 | `actions.ts` | Aksi yang bisa diminta aplikasi, dengan isi permintaan yang diterima |
 | `auth.ts` | Login |
+| `accounts.ts` | Menambah akun dan mengganti password, khusus pemilik |
 
 Fungsi di `queries.ts`. Semuanya `async`, dan parameter pertamanya selalu `userId`, yang tidak ditulis di sini:
 

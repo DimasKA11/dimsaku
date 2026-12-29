@@ -18,6 +18,13 @@ export const transactionInput = z.object({
 });
 export type TransactionInput = z.infer<typeof transactionInput>;
 
+/** An account that the owner adds. */
+export const accountInput = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email('Email tidak valid')),
+  password: z.string().min(10, 'Password minimal 10 huruf').max(128, 'Password maksimal 128 huruf'),
+});
+export type AccountInput = z.infer<typeof accountInput>;
+
 /** What a valid backup file looks like. A new field needs a default, or older files stop importing. */
 export const backupSchema = z.object({
   // The app's first name. Changing it would refuse every backup made so far.

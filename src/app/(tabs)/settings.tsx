@@ -1,6 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { Link, router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -8,6 +8,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { Panel } from '@/components/panel';
 import { Text } from '@/components/text';
 import { useAction } from '@/hooks/use-action';
+import { useApi } from '@/hooks/use-api';
 import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import colors from '@/lib/colors';
@@ -63,6 +64,7 @@ async function signOut() {
 /** Tab "Pengaturan": links to other screens, the theme, export, import, and signing out. */
 export default function SettingsScreen() {
   const { data: session } = authClient.useSession();
+  const { data: isOwner } = useApi(useCallback(() => api('isOwner', {}), []));
   const exporting = useAction('Ekspor gagal');
   const importing = useAction('Impor gagal');
   const leaving = useAction('Gagal keluar');
@@ -74,6 +76,12 @@ export default function SettingsScreen() {
         <View className="h-px bg-line" />
         <LinkRow href="/recurring" icon="repeat" title="Transaksi berulang" />
         <View className="h-px bg-line" />
+        {isOwner && (
+          <>
+            <LinkRow href="/accounts" icon="user" title="Tambah akun" />
+            <View className="h-px bg-line" />
+          </>
+        )}
         <LinkRow href="/about" icon="info" title="Tentang Dimsaku" />
       </Panel>
       <Card icon="theme" title="Tema" text="Berlaku di perangkat ini.">

@@ -6,9 +6,10 @@ import { toDateString } from '@/lib/format';
 import { parseBackup, type Backup } from '@/lib/rules';
 
 import { actions, runAction } from './actions';
+import { auth } from './auth';
 import { db } from './db';
 import * as q from './queries';
-import { categories, recurring, transactions, user } from './schema';
+import { categories, recurring, session, transactions, user } from './schema';
 
 // These run on PGlite, a real Postgres, so the SQL is the same as online.
 
@@ -207,7 +208,7 @@ describe('requests', () => {
     expect(home).toMatchObject({ status: 200, result: { balance: 4_965_000 } });
     expect(home.result.history).toHaveLength(31);
     expect(await send({ action: 'listCategories' })).toMatchObject({ status: 200 });
-    expect(Object.keys(actions)).toHaveLength(17);
+    expect(Object.keys(actions)).toHaveLength(20);
   });
 
   test('refuses unknown actions and invalid input', async () => {
@@ -225,6 +226,43 @@ describe('requests', () => {
       status: 400,
       error: 'Isi nominal',
     });
+  });
+
+  test('only the owner can see and add accounts', async () => {
+    const input = { email: ' Citra@Example.com ', password: 'sandi-panjang-1' };
+    const count = async () => (await db.select().from(user)).length;
+    process.env.LOGIN_EMAIL = 'budi@example.com';
+    expect(await send({ action: 'isOwner' })).toEqual({ status: 200, result: false });
+    expect((await send({ action: 'listAccounts' })).status).toBe(403);
+    expect((await send({ action: 'saveAccount', input })).status).toBe(403);
+    expect(await count()).toBe(2);
+
+    process.env.LOGIN_EMAIL = 'Ani@example.com';
+    expect((await send({ action: 'saveAccount', input: { ...input, password: 'pendek' } })).status).toBe(400);
+    expect(
+      (await send({ action: 'saveAccount', input: { ...input, email: 'ani@example.com' } })).status,
+    ).toBe(400);
+    const signIn = (password: string) =>
+      auth.api.signInEmail({ body: { email: 'citra@example.com', password } }).then(
+        () => true,
+        () => false,
+      );
+    expect((await send({ action: 'saveAccount', input })).status).toBe(200);
+    expect(await count()).toBe(3);
+    expect(await signIn(input.password)).toBe(true);
+    const citra = (await db.select().from(user)).find((u) => u.email === 'citra@example.com')!;
+    expect(await q.listCategories(citra.id)).not.toHaveLength(0);
+    expect(await q.getBalance(citra.id)).toBe(0);
+
+    // A new password replaces the old one, ends the sessions, and keeps the records.
+    expect(await db.select().from(session)).toHaveLength(1);
+    expect(
+      (await send({ action: 'saveAccount', input: { ...input, password: 'sandi-panjang-2' } })).status,
+    ).toBe(200);
+    expect(await db.select().from(session)).toHaveLength(0);
+    expect([await signIn(input.password), await signIn('sandi-panjang-2')]).toEqual([false, true]);
+    expect(await count()).toBe(3);
+    delete process.env.LOGIN_EMAIL;
   });
 
   test('hides the details of a server error', async () => {
